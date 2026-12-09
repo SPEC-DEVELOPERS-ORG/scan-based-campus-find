@@ -13,11 +13,68 @@ Users scan QR codes placed around campus to instantly access:
 
 ## Status
 
-🚧 Early development — concept and core features are being defined.
+🚧 Early development. The stack is scaffolded and runs end to end; features are being built on top.
 
-## Getting Started
+## Tech stack
 
-Setup and usage instructions will be added as the project evolves.
+| Part | Stack |
+| --- | --- |
+| `backend/` | Node.js, Express 5, TypeScript, Prisma ORM, PostgreSQL, JWT auth, Zod validation, Vitest |
+| `dashboard/` | React 19, Vite, TypeScript, Tailwind CSS, React Router |
+| `frontend/` | React 19, Vite, TypeScript, Tailwind CSS, React Router |
+
+The repo is an npm workspace: one `npm install` at the root installs all three apps.
+
+## Getting started
+
+Requirements: Node.js 22+ and PostgreSQL 14+.
+
+```bash
+# 1. Install everything
+npm install
+
+# 2. Configure each app (then edit the values)
+cp backend/.env.example backend/.env
+cp dashboard/.env.example dashboard/.env
+cp frontend/.env.example frontend/.env
+
+# 3. Create the database tables and the first admin account
+npm run db:migrate -w backend
+npm run db:seed -w backend
+
+# 4. Run each app in its own terminal
+npm run dev:backend     # API        → http://localhost:4000/api
+npm run dev:frontend    # User app   → http://localhost:5173
+npm run dev:dashboard   # Admin app  → http://localhost:5174
+```
+
+Log in to the dashboard with the `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `backend/.env`, add a location, and generate a QR code. Scanning it with a phone opens `frontend/scan/<code>`.
+
+## How scanning works
+
+1. An admin creates a **location** in the dashboard and generates one or more **QR codes** for it.
+2. Each QR code encodes a URL: `<FRONTEND_URL>/scan/<code>`.
+3. A student scans it with their phone camera, and the frontend opens that URL.
+4. The frontend calls `GET /api/scan/<code>`, which returns the location and counts the scan.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| `STUDENT` | Default for sign-ups. Browse and scan locations. |
+| `STAFF` | Reserved for staff-only features. |
+| `ADMIN` | Everything above, plus the dashboard: manage locations, QR codes and user roles. |
+
+Roles are enforced by the backend (`requireAuth` / `requireRole` middleware). The frontend and dashboard guards only hide UI.
+
+## Development workflow
+
+- Branch from `staging`, e.g. `feature/lost-and-found` or `fix/scan-404`.
+- Open PRs against `staging`, never `main`. Include a description and screenshots.
+- `main` and `staging` are protected: every PR needs 1 approval and resolved conversations.
+- CI runs lint, type-check, tests and build for all three apps on every PR.
+
+Useful root scripts: `npm run lint`, `npm run build`, `npm test`.
 
 ## Maintained by
 

@@ -4,16 +4,33 @@ The **admin dashboard** for Scan Based Campus Find, dedicated to administrative 
 
 It has its **own environment configuration** and connects to the shared [backend](../backend) — it must **not** use a separate backend.
 
-## Responsibilities
+## Stack
 
-- Administrative operations and management workflows.
-- Admin-facing views, reports, and controls.
-- Consumes the shared backend APIs.
+React 19 · Vite · TypeScript · Tailwind CSS · React Router · qrcode.react
 
-## Environment
+## What's here
 
-Uses its own `.env` pointing at the shared backend's API base URL.
+- **Admin-only login.** Accounts without the `ADMIN` role are turned away.
+- **Locations:** list, create, delete.
+- **QR codes:** generate codes for a location and preview the printable QR, with a scan count for each.
+- **Users:** list everyone and change their role.
 
-## Status
+## Structure
 
-🚧 To be initialized by mentors.
+```
+src/
+├── lib/api.ts             # fetch wrapper for the shared backend + shared types
+├── auth/                  # AuthProvider (admin session), <RequireAdmin> guard
+├── components/Layout.tsx  # Sidebar shell
+├── pages/                 # Login, Locations, LocationDetail (QR codes), Users
+└── App.tsx                # Routes
+```
+
+## Setup
+
+```bash
+cp .env.example .env    # VITE_API_URL → backend, VITE_FRONTEND_URL → used inside QR codes
+npm run dev             # http://localhost:5174
+```
+
+Create the first admin with `npm run db:seed` in `backend/`.

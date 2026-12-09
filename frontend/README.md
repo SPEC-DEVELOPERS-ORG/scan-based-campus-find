@@ -4,16 +4,36 @@ The **user-facing application** for Scan Based Campus Find, responsible for user
 
 Connects to the shared [backend](../backend) — it must **not** use a separate backend.
 
-## Responsibilities
+## Stack
 
-- End-user interactions and experience.
-- Role-based access control (RBAC) on the client.
-- Consumes the shared backend APIs.
+React 19 · Vite · TypeScript · Tailwind CSS · React Router
 
-## Environment
+## Structure
 
-Uses its own `.env` pointing at the shared backend's API base URL.
+```
+src/
+├── lib/api.ts             # fetch wrapper for the shared backend + shared types
+├── auth/                  # AuthProvider (session), useAuth(), <RequireRole> guard
+├── components/            # Layout, LocationCard
+├── pages/                 # Home (search), Location / Scan result, Login/Register, Profile
+└── App.tsx                # Routes
+```
 
-## Status
+## Routes
 
-🚧 To be initialized by mentors.
+| Path | Page | Access |
+| --- | --- | --- |
+| `/` | Search campus locations | Public |
+| `/locations/:id` | Location details | Public |
+| `/scan/:code` | Opened by scanning a QR code | Public |
+| `/login`, `/register` | Auth | Public |
+| `/profile` | Current user | Signed in |
+
+Protect a page by wrapping it: `<RequireRole roles={['STAFF', 'ADMIN']}>…</RequireRole>`. Leaving out `roles` means "any signed-in user". The backend enforces the same rules.
+
+## Setup
+
+```bash
+cp .env.example .env    # VITE_API_URL → the backend, default http://localhost:4000/api
+npm run dev             # http://localhost:5173
+```

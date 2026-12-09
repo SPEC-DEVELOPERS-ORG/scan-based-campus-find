@@ -1,0 +1,15 @@
+{
+  "name": "scan-based-campus-find",
+  "private": true,
+  "workspaces": ["backend", "dashboard", "frontend"],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:dashboard": "npm run dev -w dashboard",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": { "node": ">=20.19" }
+}

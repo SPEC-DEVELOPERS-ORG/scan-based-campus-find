@@ -1,0 +1,65 @@
+// Single source of truth for the data model.
+// Change it, then run `npm run db:migrate -- --name <what-changed>`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  STAFF
+  ADMIN
+}
+
+enum LocationCategory {
+  BUILDING
+  OFFICE
+  LAB
+  CLASSROOM
+  LIBRARY
+  CAFETERIA
+  DORMITORY
+  SERVICE
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STUDENT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Location {
+  id          String           @id @default(cuid())
+  name        String
+  description String?
+  category    LocationCategory @default(OTHER)
+  building    String?
+  floor       String?
+  latitude    Float?
+  longitude   Float?
+  qrCodes     QrCode[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+// A physical QR tag stuck somewhere on campus. The printed code resolves to a location.
+model QrCode {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  label      String?
+  active     Boolean  @default(true)
+  scanCount  Int      @default(0)
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
