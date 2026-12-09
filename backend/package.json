@@ -1,8 +1,8 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "The **single, centralized backend** for Scan Based Campus Find. Both the [dashboard](../dashboard) and [frontend](../frontend) connect to this same backend — do not create separate backends for them.",
-  "main": "index.js",
+  "description": "CampusFind backend API (Node.js, Express, Mongoose)",
+  "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
