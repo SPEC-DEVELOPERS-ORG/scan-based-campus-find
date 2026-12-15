@@ -1,7 +1,8 @@
 // Top navigation. Under 900px the links sit behind a hamburger button,
-// from 900px they are always visible. The user menu slot is filled in task F5.
+// from 900px they are always visible. The account area is the UserMenu component.
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import UserMenu from './UserMenu.jsx'
 
 const links = [
   { to: '/', label: 'Home', end: true },
@@ -58,8 +59,9 @@ function Navbar() {
             </li>
           ))}
         </ul>
-        {/* User menu goes here in task F5 (Login/Register or name, My items, Logout). */}
-        <div className="navbar__user" />
+        <div className="navbar__user">
+          <UserMenu />
+        </div>
       </div>
     </nav>
   )

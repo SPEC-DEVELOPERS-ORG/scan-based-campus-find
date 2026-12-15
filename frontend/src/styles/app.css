@@ -223,3 +223,78 @@
     margin-top: 0;
   }
 }
+
+/* Login and register pages */
+.auth-page {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+.auth-form {
+  margin-bottom: var(--space-6);
+}
+
+/* Navbar account area */
+.user-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.user-actions .btn {
+  text-decoration: none;
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu__summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu__panel {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.user-menu__logout {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .user-actions {
+    flex-direction: row;
+  }
+}
+
+@media (min-width: 900px) {
+  .user-menu__panel {
+    position: absolute;
+    right: 0;
+    z-index: 15;
+    min-width: 12rem;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+  }
+}
