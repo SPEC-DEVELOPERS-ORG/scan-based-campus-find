@@ -1,0 +1,106 @@
+/*
+  CampusFind design tokens - shared by frontend/ and dashboard/.
+  Copy this file to frontend/src/styles/tokens.css and dashboard/src/styles/tokens.css
+  and import it first in main.jsx. Use var(--name) everywhere; never write raw colors in components.
+  All text/background pairs below were checked for WCAG AA contrast (4.5:1 or more).
+*/
+:root {
+  /* Colors */
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-text: #1b2433;
+  --color-text-muted: #5a6475;
+  --color-border: #d9dee7;
+  --color-border-strong: #8a94a6; /* input borders (3:1 on white) */
+
+  --color-primary: #1d5fd1;
+  --color-primary-hover: #174ca8;
+  --color-on-primary: #ffffff;
+
+  --color-success: #1b7f4b;
+  --color-danger: #c0392b;
+  --color-focus: #1d5fd1;
+
+  /* Status badges: dark text on a light tint. Never rely on color alone, always show the text. */
+  --badge-open-bg: #dcfce7;       --badge-open-fg: #14532d;
+  --badge-pending-bg: #ffedd5;    --badge-pending-fg: #7c2d12;
+  --badge-approved-bg: #dbeafe;   --badge-approved-fg: #1e3a8a;
+  --badge-returned-bg: #e5e7eb;   --badge-returned-fg: #374151;
+  --badge-rejected-bg: #fee2e2;   --badge-rejected-fg: #7f1d1d;
+
+  /* Alerts */
+  --alert-error-bg: #fee2e2;   --alert-error-fg: #7f1d1d;
+  --alert-success-bg: #dcfce7; --alert-success-fg: #14532d;
+  --alert-info-bg: #dbeafe;    --alert-info-fg: #1e3a8a;
+
+  /* Dashboard sidebar */
+  --sidebar-bg: #1b2433;
+  --sidebar-text: #e6eaf2;
+  --sidebar-active-bg: #2b3a55;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 0.875rem;   /* 14px  hints, badges */
+  --text-base: 1rem;     /* 16px  body, inputs (never smaller on inputs) */
+  --text-lg: 1.25rem;    /* 20px  card titles */
+  --text-xl: 1.5rem;     /* 24px  page titles on mobile */
+  --text-2xl: 2rem;      /* 32px  page titles on desktop */
+  --line-height: 1.5;
+
+  /* Spacing scale (use these only) */
+  --space-1: 0.25rem;  --space-2: 0.5rem;  --space-3: 0.75rem;
+  --space-4: 1rem;     --space-6: 1.5rem;  --space-8: 2rem;  --space-12: 3rem;
+
+  /* Shape and depth */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(27, 36, 51, 0.08);
+  --shadow-md: 0 4px 12px rgba(27, 36, 51, 0.12);
+
+  /* Layout */
+  --container: 1100px;
+  --tap-target: 44px; /* minimum height and width of buttons and links used by touch */
+}
+
+/* Base rules every app needs */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+img { max-width: 100%; height: auto; display: block; }
+
+a { color: var(--color-primary); }
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Page container: 16px gutters on phones, centered on large screens */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+/* Respect users who turn animations off */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Breakpoints used in this project (mobile first, use min-width only):
+   --sm: 640px   2 columns, side-by-side form fields
+   --md: 900px   3 columns, full desktop navbar, dashboard sidebar always visible
+   --lg: 1200px  extra white space only
+   CSS variables cannot be used inside @media, so write the numbers: @media (min-width: 640px) { ... } */
