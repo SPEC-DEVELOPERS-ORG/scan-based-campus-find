@@ -1,19 +1,113 @@
-# Scan Based Campus Find — Backend
-
 The **single, centralized backend** for Scan Based Campus Find. Both the [dashboard](../dashboard) and [frontend](../frontend) connect to this same backend — do not create separate backends for them.
 
-## Responsibilities
+> If your README had more text at the top before, keep that text above this line and add the sections below.
 
-- **Database** — data models, migrations, and persistence.
-- **Authentication & authorization** — identity, sessions/tokens, and permission checks.
-- **Shared services & modules** — reusable domain and infrastructure logic.
-- **APIs** — the contract consumed by both the dashboard and frontend.
-- **Core business logic** — the single source of truth for all rules.
+## 1. Requirements
 
-## Environment
+- **Node.js 20 or newer** (`node -v`)
+- **MongoDB**: either installed on your computer, or a free cluster on MongoDB Atlas
+- **Git**
 
-Uses its own `.env` (see `.env.example` once added). Keep secrets out of version control.
+## 2. Setup (step by step)
 
-## Status
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env      # Windows PowerShell. On Mac/Linux: cp .env.example .env
+```
 
-🚧 To be initialized by mentors. Keep the implementation clean and modular.
+Open `backend/.env` in VS Code and fill in the values (see the table below). **Never commit `.env`.**
+
+```powershell
+npm run dev
+```
+
+You should see `MongoDB connected` and `Server running on port 5000`. Open http://localhost:5000/api/v1/health: it shows `{"data":{"status":"ok"}}`.
+
+### Environment variables
+
+| Variable | Meaning | Example |
+| --- | --- | --- |
+| `PORT` | Port of the API | `5000` |
+| `NODE_ENV` | `development` or `production` | `development` |
+| `MONGO_URI` | MongoDB connection link | `mongodb://localhost:27017/campusfind` |
+| `JWT_SECRET` | Long random text that signs login tokens (32+ characters in production) | `Zk3...` |
+| `CORS_ORIGINS` | Websites allowed to call the API, comma-separated (frontend and dashboard) | `http://localhost:5173,http://localhost:5174` |
+| `ALLOWED_EMAIL_DOMAINS` | University email domains that may register, comma-separated | `example.edu` |
+| `CLIENT_URL` | *(optional)* Address of the student website, used in email links. Default: the first `CORS_ORIGINS` item | `http://localhost:5173` |
+| `UPLOAD_DIR` | *(optional)* Folder for uploaded images. Default: `uploads` | `uploads` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only for `npm run seed:admin` (first administrator) | `admin@example.edu` |
+
+## 3. First administrator and sample data
+
+An admin cannot register through the API. Create the first one on your computer:
+
+```powershell
+# put ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first
+npm run seed:admin
+npm run seed:locations      # optional: adds 10 sample campus locations (safe to run again)
+```
+
+The scripts never print the password. `seed:admin` refuses to run if the email already exists.
+
+## 4. Tests
+
+```powershell
+npm test
+```
+
+The tests use a temporary MongoDB that is downloaded the **first time** (about 100 MB, needs internet). If the download fails or you prefer your own MongoDB, run:
+
+```powershell
+$env:TEST_MONGO_URI = "mongodb://localhost:27017"
+npm test
+```
+
+Every test file uses its own temporary database and removes it afterwards, so your real data is not touched.
+
+## 5. Folder layout
+
+```
+backend/
+  scripts/            seed-admin.js, seed-locations.js
+  src/
+    app.js            builds the Express app (security, CORS, routes, errors)
+    server.js         connects to MongoDB and starts listening
+    config/           env.js (settings), db.js (MongoDB connection)
+    models/           Mongoose schemas: User, CampusLocation, ItemReport, ItemPrivateDetail, Claim, SavedAlert, AdminAuditLog
+    routes/           which URL goes to which controller (all under /api/v1)
+    controllers/      read the request, call a service, send the response
+    services/         the real rules (claims, alerts, images, email, ...)
+    middleware/       auth.js (login/roles), validate.js, upload.js, errorHandler.js, rateLimiters.js
+    validators/       zod rules for request data
+    utils/            ApiError, asyncHandler, objectId, pagination, imageType, idDocument
+    tests/            Jest + Supertest tests
+```
+
+How a request flows: **route → middleware (login, validation) → controller → service → model**.
+
+## 6. API
+
+All routes are under `/api/v1`. Full documentation with real examples is in [`docs/api/`](../docs/api/README.md):
+
+| File | Content |
+| --- | --- |
+| [`auth-admin.md`](../docs/api/auth-admin.md) | register, login, logout, current user, suspend users |
+| [`locations.md`](../docs/api/locations.md) | campus locations |
+| [`items.md`](../docs/api/items.md) | reports, search, images, verification questions, unlisted items |
+| [`claims.md`](../docs/api/claims.md) | claims and administrator review |
+| [`alerts.md`](../docs/api/alerts.md) | saved alerts |
+
+## 7. Common errors
+
+| Message | Cause and fix |
+| --- | --- |
+| `Missing environment variable(s): ...` | `backend/.env` is missing or incomplete. Copy `.env.example` to `.env` and fill it in |
+| `Could not connect to MongoDB` | MongoDB is not running, or `MONGO_URI` is wrong. For Atlas: check the password and allow your IP address in Atlas "Network Access" |
+| `Port 5000 is already in use` | Another program uses the port. Close it, or change `PORT` in `.env` |
+| Browser shows a CORS error | The website address is not in `CORS_ORIGINS`. Add it (with `http://` and the port) and restart |
+| `Cannot find module ...` | Run `npm install` inside `backend` |
+| `401 UNAUTHENTICATED` in the browser | The request is missing `credentials: "include"`, or you are not signed in |
+| `Origin not allowed by CORS` (403) | Same as the CORS error: check `CORS_ORIGINS` |
+| `npm test` stuck at the start | The test MongoDB is downloading (first run only), or set `TEST_MONGO_URI` as shown above |
+| `Too many attempts` (429) | The login rate limit (10 per 15 minutes). Wait, or restart the server in development |
