@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import Home from './pages/Home.jsx'
@@ -11,6 +12,10 @@ import MyItems from './pages/MyItems.jsx'
 import MyClaims from './pages/MyClaims.jsx'
 import MyAlerts from './pages/MyAlerts.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Spinner from './components/Spinner.jsx'
+
+// Component preview, only in development (removed from production builds).
+const DevComponents = import.meta.env.DEV ? lazy(() => import('./pages/DevComponents.jsx')) : null
 
 function App() {
   return (
@@ -26,6 +31,16 @@ function App() {
         <Route path="my/items" element={<MyItems />} />
         <Route path="my/claims" element={<MyClaims />} />
         <Route path="my/alerts" element={<MyAlerts />} />
+        {DevComponents && (
+          <Route
+            path="dev/components"
+            element={
+              <Suspense fallback={<Spinner />}>
+                <DevComponents />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
