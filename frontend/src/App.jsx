@@ -13,6 +13,7 @@ import MyClaims from './pages/MyClaims.jsx'
 import MyAlerts from './pages/MyAlerts.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Spinner from './components/Spinner.jsx'
+import ProtectedRoute from './routes/ProtectedRoute.jsx'
 
 // Component preview, only in development (removed from production builds).
 const DevComponents = import.meta.env.DEV ? lazy(() => import('./pages/DevComponents.jsx')) : null
@@ -28,9 +29,11 @@ function App() {
         <Route path="register" element={<Register />} />
         <Route path="report/found" element={<ReportFound />} />
         <Route path="report/lost" element={<ReportLost />} />
-        <Route path="my/items" element={<MyItems />} />
-        <Route path="my/claims" element={<MyClaims />} />
-        <Route path="my/alerts" element={<MyAlerts />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="my/items" element={<MyItems />} />
+          <Route path="my/claims" element={<MyClaims />} />
+          <Route path="my/alerts" element={<MyAlerts />} />
+        </Route>
         {DevComponents && (
           <Route
             path="dev/components"
