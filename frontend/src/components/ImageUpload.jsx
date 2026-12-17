@@ -10,6 +10,7 @@ function ImageUpload({ itemId, max = 3, onDone }) {
   const [files, setFiles] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [round, setRound] = useState(0) // changing it empties the file input
 
   function choose(e) {
     const list = [...e.target.files]
@@ -22,7 +23,9 @@ function ImageUpload({ itemId, max = 3, onDone }) {
     setBusy(true)
     try {
       await uploadImages(itemId, files)
-      onDone()
+      setFiles([])
+      setRound((n) => n + 1)
+      await onDone()
     } catch (err) {
       const { message, fields } = formatApiError(err)
       setError(fields.images || message)
@@ -34,7 +37,7 @@ function ImageUpload({ itemId, max = 3, onDone }) {
   return (
     <div className="stack">
       <label>Add images (up to {max})
-        <input type="file" multiple accept={TYPES.join(',')} onChange={choose} />
+        <input key={round} type="file" multiple accept={TYPES.join(',')} onChange={choose} />
       </label>
       {error && <Alert type="error">{error}</Alert>}
       <Button onClick={upload} disabled={busy || !files.length}>{busy ? 'Uploading…' : 'Upload'}</Button>

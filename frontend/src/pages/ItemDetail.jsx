@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { formatApiError, imageUrl } from '../api/client.js'
 import { closeItem, getItem, updateItem } from '../api/items.js'
@@ -21,11 +21,18 @@ function ItemDetail() {
   const [edit, setEdit] = useState(null)
   const [locations, setLocations] = useState([])
   const [message, setMessage] = useState('')
+  const latestId = useRef(id)
+
+  // A new item id: forget the edit draft of the previous item.
+  useEffect(() => {
+    latestId.current = id
+    setEdit(null)
+  }, [id])
 
   const load = useCallback(
     () => getItem(id)
-      .then((item) => setState({ id, item }))
-      .catch((e) => setState({ id, error: [404, 422].includes(e.status) ? 'This item does not exist or is no longer listed.' : formatApiError(e).message })),
+      .then((item) => latestId.current === id && setState({ id, item }))
+      .catch((e) => latestId.current === id && setState({ id, error: [404, 422].includes(e.status) ? 'This item does not exist or is no longer listed.' : formatApiError(e).message })),
     [id],
   )
   useEffect(() => { load() }, [load, user])

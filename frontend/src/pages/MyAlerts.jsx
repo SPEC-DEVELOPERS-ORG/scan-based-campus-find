@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createAlert, deleteAlert, listAlerts } from '../api/alerts.js'
 import { formatApiError } from '../api/client.js'
 import { listLocations } from '../api/locations.js'
@@ -17,11 +17,19 @@ function MyAlerts() {
   const [word, setWord] = useState('')
   const [keywords, setKeywords] = useState([])
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const generation = useRef(0)
   const fail = (e) => {
     const { message, fields } = formatApiError(e)
     setError([message, ...Object.values(fields)].join(' '))
   }
-  const load = useCallback(() => listAlerts().then(setAlerts).catch(fail), [])
+  // Only the newest reload may update the list.
+  const load = useCallback(() => {
+    const mine = ++generation.current
+    return listAlerts()
+      .then((data) => mine === generation.current && setAlerts(data))
+      .catch((e) => mine === generation.current && fail(e))
+  }, [])
   useEffect(() => {
     load()
     listLocations().then(setLocations).catch(fail)
@@ -38,9 +46,11 @@ function MyAlerts() {
 
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
     setError('')
     if (word.trim()) return setError('Press "Add keyword" first, or clear the keyword box.')
     if (!category && !location && !keywords.length) return setError('Choose a category, a location or a keyword.')
+    setBusy(true)
     try {
       await createAlert({ ...(category && { category }), ...(location && { location }), ...(keywords.length && { keywords }) })
       setCategory('')
@@ -49,6 +59,8 @@ function MyAlerts() {
       await load()
     } catch (err) {
       fail(err)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -74,7 +86,7 @@ function MyAlerts() {
       </ul>
       {full && <Alert>You can have at most 5 alerts. Delete one first.</Alert>}
       <form onSubmit={submit}>
-        <fieldset className="stack" disabled={full || !alerts}>
+        <fieldset className="stack" disabled={full || !alerts || busy}>
           <legend>New alert</legend>
           <Select label="Category" placeholder="Any category" options={CATEGORIES} value={category} onChange={(e) => setCategory(e.target.value)} />
           <Select label="Location" placeholder="Any location" options={locations.map((l) => ({ value: l.id, label: l.name }))} value={location} onChange={(e) => setLocation(e.target.value)} />

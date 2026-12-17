@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatApiError, request } from '../api'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
@@ -11,15 +11,25 @@ function Locations() {
   const [buildingCode, setCode] = useState('')
   const [editing, setEditing] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const generation = useRef(0)
   const fail = (e) => {
     const { message, fields } = formatApiError(e)
     setNotice({ type: 'error', text: [message, ...Object.values(fields)].join(' ') })
   }
-  const load = useCallback(() => request('GET', '/admin/locations').then(setList).catch(fail), [])
+  // Only the newest refresh may update the table or show an error.
+  const load = useCallback(() => {
+    const mine = ++generation.current
+    return request('GET', '/admin/locations')
+      .then((data) => mine === generation.current && setList(data))
+      .catch((e) => mine === generation.current && fail(e))
+  }, [])
   useEffect(() => { load() }, [load])
 
   async function save(method, path, body, text) {
+    if (busy) return false
     setNotice(null)
+    setBusy(true)
     try {
       await request(method, path, { body })
       setNotice({ type: 'success', text })
@@ -28,6 +38,8 @@ function Locations() {
     } catch (e) {
       fail(e)
       return false
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -54,6 +66,8 @@ function Locations() {
     <section>
       <h1 className="page-title">Locations</h1>
       {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+      {/* While a save is running everything is disabled, so no draft can be lost. */}
+      <fieldset disabled={busy} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <form onSubmit={create}>
         <TextInput label="Name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         <TextInput label="Building code (optional)" maxLength={20} value={buildingCode} onChange={(e) => setCode(e.target.value)} />
@@ -87,6 +101,7 @@ function Locations() {
           </table>
         </div>
       )}
+      </fieldset>
     </section>
   )
 }
