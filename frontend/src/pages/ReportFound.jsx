@@ -1,10 +1,7 @@
+import ReportForm from '../components/ReportForm.jsx'
+
 function ReportFound() {
-  return (
-    <section>
-      <h1 className="page-title">Report a found item</h1>
-      <p>Placeholder: the found form is built in task F8.</p>
-    </section>
-  )
+  return <ReportForm key="FOUND" type="FOUND" />
 }
 
 export default ReportFound

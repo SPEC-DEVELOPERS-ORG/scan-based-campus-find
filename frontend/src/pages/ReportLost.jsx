@@ -1,10 +1,7 @@
+import ReportForm from '../components/ReportForm.jsx'
+
 function ReportLost() {
-  return (
-    <section>
-      <h1 className="page-title">Report a lost item</h1>
-      <p>Placeholder: the lost form is built in task F8.</p>
-    </section>
-  )
+  return <ReportForm key="LOST" type="LOST" />
 }
 
 export default ReportLost
