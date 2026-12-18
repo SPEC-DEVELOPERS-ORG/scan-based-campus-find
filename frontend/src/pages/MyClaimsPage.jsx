@@ -30,8 +30,8 @@ export default function MyClaimsPage() {
                 <h2 className="my__card-title">{c.item?.title || "Item"}</h2>
                 <div className="my__meta">
                   <Badge status={c.status} />
-                  {c.createdAt && <span>Claimed {formatDate(c.createdAt)}</span>}
-                  {c.updatedAt && c.updatedAt !== c.createdAt && <span>Updated {formatDate(c.updatedAt)}</span>}
+                  {c.submittedAt && <span>Claimed {formatDate(c.submittedAt)}</span>}
+                  {c.decidedAt && <span>Decided {formatDate(c.decidedAt)}</span>}
                 </div>
                 <Link to={`/my/claims/${c.id}`}>View claim<span className="sr-only"> for {c.item?.title}</span></Link>
               </li>

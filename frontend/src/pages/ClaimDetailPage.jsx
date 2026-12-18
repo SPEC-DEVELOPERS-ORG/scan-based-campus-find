@@ -42,7 +42,7 @@ export default function ClaimDetailPage() {
 
   return (
     <main className="container my">
-      <p><Link to="/my/claims">← Back to my claims</Link></p>
+      <p><Link to="/my/claims">â† Back to my claims</Link></p>
       <h1 className="my__title">Claim details</h1>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {state === "loading" && <Loading />}
@@ -55,7 +55,7 @@ export default function ClaimDetailPage() {
             <h2 className="my__card-title">{claim.item?.title || "Item"}</h2>
             <div className="my__meta">
               <Badge status={claim.status} />
-              {claim.createdAt && <span>Claimed {formatDate(claim.createdAt)}</span>}
+              {claim.submittedAt && <span>Claimed {formatDate(claim.submittedAt)}</span>}
             </div>
             {claim.item?.id && <Link to={`/items/${claim.item.id}`}>View item</Link>}
           </section>
@@ -89,7 +89,7 @@ export default function ClaimDetailPage() {
           )}
           <ConfirmDialog open={confirm} danger busy={busy} title="Withdraw this claim?" confirmLabel="Withdraw claim"
             onConfirm={doWithdraw} onCancel={() => setConfirm(false)}>
-            <p>You are about to withdraw your claim for “{claim.item?.title}”. You can make a new claim later if the item is still available.</p>
+            <p>You are about to withdraw your claim for â€œ{claim.item?.title}â€. You can make a new claim later if the item is still available.</p>
           </ConfirmDialog>
         </>
       )}
