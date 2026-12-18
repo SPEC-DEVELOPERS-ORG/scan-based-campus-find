@@ -16,7 +16,15 @@ export default function MyClaimsPage() {
       {success && <Alert tone="success">{success}</Alert>}
       {state === "loading" && <Loading />}
       {state === "error" && <ErrorState error={error} onRetry={reload} />}
-      {state === "ready" && data.rows.length === 0 && (
+      {state === "ready" && data.rows.length === 0 && page > 1 && (
+        <div className="my__empty">
+          <p>There are no results on this page.</p>
+          <button type="button" className="cf-btn cf-btn--primary" onClick={() => setParams({ page: "1" })}>
+            Back to first page
+          </button>
+        </div>
+      )}
+      {state === "ready" && data.rows.length === 0 && page === 1 && (
         <div className="my__empty">
           <p>You have not claimed any item yet. Search the found items and claim yours.</p>
           <Link className="cf-btn cf-btn--primary" to="/items">Browse items</Link>
