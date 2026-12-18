@@ -1,0 +1,26 @@
+/* Only tokens.css variables. Prefix cf- avoids clashing with other components. */
+.cf-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-target); min-width: var(--tap-target); padding: var(--space-2) var(--space-6); font: inherit; font-weight: 600; border-radius: var(--radius); border: 2px solid var(--color-primary); text-decoration: none; cursor: pointer; background: var(--color-surface); color: var(--color-primary); }
+.cf-btn--primary { background: var(--color-primary); color: var(--color-on-primary); }
+.cf-btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+.cf-btn--danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-on-primary); }
+.cf-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.cf-badge { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: var(--radius); font-size: var(--text-sm); font-weight: 600; }
+.cf-badge--open { background: var(--badge-open-bg); color: var(--badge-open-fg); }
+.cf-badge--pending { background: var(--badge-pending-bg); color: var(--badge-pending-fg); }
+.cf-badge--approved { background: var(--badge-approved-bg); color: var(--badge-approved-fg); }
+.cf-badge--returned { background: var(--badge-returned-bg); color: var(--badge-returned-fg); }
+.cf-badge--rejected { background: var(--badge-rejected-bg); color: var(--badge-rejected-fg); }
+.cf-alert { border-radius: var(--radius); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-4); }
+.cf-alert--info { background: var(--alert-info-bg); color: var(--alert-info-fg); }
+.cf-alert--error { background: var(--alert-error-bg); color: var(--alert-error-fg); }
+.cf-alert--success { background: var(--alert-success-bg); color: var(--alert-success-fg); }
+.cf-loading { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.cf-spinner { width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: cf-spin 0.8s linear infinite; }
+@keyframes cf-spin { to { transform: rotate(360deg); } }
+.cf-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-6); }
+.cf-dlg { border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: var(--space-6); width: min(92vw, 28rem); color: var(--color-text); }
+.cf-dlg::backdrop { background: rgba(27, 36, 51, 0.5); }
+.cf-dlg__title { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.cf-dlg__actions { display: flex; flex-direction: column-reverse; gap: var(--space-3); margin-top: var(--space-6); }
+@media (min-width: 640px) { .cf-dlg__actions { flex-direction: row; justify-content: flex-end; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
