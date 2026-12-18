@@ -8,9 +8,11 @@ import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 import ReportFound from './pages/ReportFound.jsx'
 import ReportLost from './pages/ReportLost.jsx'
-import MyItems from './pages/MyItems.jsx'
-import MyClaims from './pages/MyClaims.jsx'
 import MyAlerts from './pages/MyAlerts.jsx'
+import ClaimPage from './pages/ClaimPage.jsx'
+import ClaimDetailPage from './pages/ClaimDetailPage.jsx'
+import MyItemsPage from './pages/MyItemsPage.jsx'
+import MyClaimsPage from './pages/MyClaimsPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import QrLinks from './pages/QrLinks.jsx'
 import Spinner from './components/Spinner.jsx'
@@ -26,14 +28,15 @@ function App() {
         <Route index element={<Home />} />
         <Route path="items" element={<Items />} />
         <Route path="items/:id" element={<ItemDetail />} />
-        <Route path="items/:id/claim" element={<p>Claim form: built in task F11.</p>} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
           <Route path="report/found" element={<ReportFound />} />
           <Route path="report/lost" element={<ReportLost />} />
-<Route path="my/items" element={<MyItems />} />
-          <Route path="my/claims" element={<MyClaims />} />
+          <Route path="items/:id/claim" element={<ClaimPage />} />
+          <Route path="my/items" element={<MyItemsPage />} />
+          <Route path="my/claims" element={<MyClaimsPage />} />
+          <Route path="my/claims/:id" element={<ClaimDetailPage />} />
           <Route path="my/alerts" element={<MyAlerts />} />
         </Route>
         {DevComponents && (
