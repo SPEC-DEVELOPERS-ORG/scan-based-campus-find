@@ -17,7 +17,8 @@ function Login() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const redirectTo = location.state?.from?.pathname || '/'
+  const from = location.state?.from
+  const redirectTo = from ? from.pathname + (from.search || '') : '/'
 
   useEffect(() => {
     focusFirstError(formRef.current)
