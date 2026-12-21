@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import "./bits.css";
 
 // If Wada's F2 components (StatusBadge, Alert, Spinner, Pagination) are merged, you can swap these in.
-export const CLAIM_LABELS = { SUBMITTED: "Submitted", APPROVED: "Approved", REJECTED: "Rejected", RETURNED: "Returned", WITHDRAWN: "Withdrawn" };
+export const CLAIM_LABELS = { SUBMITTED: "Submitted", UNDER_REVIEW: "Under review", APPROVED: "Approved", REJECTED: "Rejected", RETURNED: "Returned", WITHDRAWN: "Withdrawn", EXPIRED: "Expired" };
 export const ITEM_LABELS = { OPEN: "Open", CLAIM_PENDING: "Claim pending", APPROVED: "Approved", RETURNED: "Returned", CLOSED: "Closed" };
-const TONE = { OPEN: "open", CLAIM_PENDING: "pending", SUBMITTED: "pending", APPROVED: "approved", RETURNED: "returned", REJECTED: "rejected", WITHDRAWN: "returned", CLOSED: "returned" };
+const TONE = { OPEN: "open", CLAIM_PENDING: "pending", SUBMITTED: "pending", UNDER_REVIEW: "pending", APPROVED: "approved", RETURNED: "returned", REJECTED: "rejected", WITHDRAWN: "returned", EXPIRED: "returned", CLOSED: "returned" };
 
 export function Badge({ status, kind = "claim" }) {
   const labels = kind === "item" ? ITEM_LABELS : CLAIM_LABELS;

@@ -4,13 +4,15 @@ import { getClaim, withdrawClaim } from "../api/claims";
 import { Alert, Badge, ConfirmDialog, ErrorState, Loading, formatDate, useLoad } from "../components/Bits";
 import "./MyPages.css";
 
-// Exact status names come from docs/api/claims.md. WITHDRAWN is an assumption: check it.
+// Status names come from docs/api/claims.md.
 const NEXT_STEP = {
   SUBMITTED: "An administrator is reviewing your answers. You can withdraw the claim until it is decided.",
   APPROVED: "Your claim was approved. Go to the lost and found desk to collect it.",
   REJECTED: "Your claim was not approved. If you think this is a mistake, contact the lost and found desk.",
   RETURNED: "This item was returned to you.",
+  UNDER_REVIEW: "An administrator is reviewing your answers. You can withdraw the claim until it is decided.",
   WITHDRAWN: "You withdrew this claim.",
+  EXPIRED: "The collection period for this claim has ended. Contact the lost and found desk.",
 };
 
 export default function ClaimDetailPage() {
@@ -38,7 +40,7 @@ export default function ClaimDetailPage() {
   }
 
   const answers = claim?.answers || [];
-  const note = claim?.adminNote || claim?.note || claim?.reviewNote;
+  const note = claim?.reviewNote;
 
   return (
     <main className="container my">
@@ -82,7 +84,7 @@ export default function ClaimDetailPage() {
             )}
           </section>
 
-          {claim.status === "SUBMITTED" && (
+          {(claim.status === "SUBMITTED" || claim.status === "UNDER_REVIEW") && (
             <div className="my__actions">
               <button type="button" className="cf-btn cf-btn--danger" onClick={() => setConfirm(true)}>Withdraw claim</button>
             </div>
