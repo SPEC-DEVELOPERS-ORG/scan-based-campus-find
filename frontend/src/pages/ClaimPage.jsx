@@ -132,7 +132,7 @@ export default function ClaimPage() {
     return (
       <main className="container claim">
         <p role="status" className="claim__status">
-          <span className="claim__spinner" aria-hidden="true" /> Loadingâ€¦
+          <span className="claim__spinner" aria-hidden="true" /> Loading…
         </p>
       </main>
     );
@@ -161,7 +161,7 @@ export default function ClaimPage() {
         <section className="claim__card" aria-label="Item summary">
           <h2 className="claim__card-title">{item.title}</h2>
           <p className="claim__muted">
-            {[niceCategory(item.category), locationName].filter(Boolean).join(" Â· ")}
+            {[niceCategory(item.category), locationName].filter(Boolean).join(" · ")}
           </p>
           <Link to={`/items/${id}`}>View item details</Link>
         </section>
@@ -217,7 +217,7 @@ export default function ClaimPage() {
 
           <div className="claim__actions">
             <button type="submit" className="claim__btn claim__btn--primary" disabled={submitting}>
-              {submitting ? (<><span className="claim__spinner" aria-hidden="true" /> Submittingâ€¦</>) : "Submit claim"}
+              {submitting ? (<><span className="claim__spinner" aria-hidden="true" /> Submitting…</>) : "Submit claim"}
             </button>
             <Link className="claim__btn claim__btn--outline" to={`/items/${id}`}>Cancel</Link>
           </div>

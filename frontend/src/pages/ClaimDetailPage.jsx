@@ -42,7 +42,7 @@ export default function ClaimDetailPage() {
 
   return (
     <main className="container my">
-      <p><Link to="/my/claims">â† Back to my claims</Link></p>
+      <p><Link to="/my/claims">← Back to my claims</Link></p>
       <h1 className="my__title">Claim details</h1>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {state === "loading" && <Loading />}
@@ -89,7 +89,7 @@ export default function ClaimDetailPage() {
           )}
           <ConfirmDialog open={confirm} danger busy={busy} title="Withdraw this claim?" confirmLabel="Withdraw claim"
             onConfirm={doWithdraw} onCancel={() => setConfirm(false)}>
-            <p>You are about to withdraw your claim for â€œ{claim.item?.title}â€. You can make a new claim later if the item is still available.</p>
+            <p>You are about to withdraw your claim for “{claim.item?.title}”. You can make a new claim later if the item is still available.</p>
           </ConfirmDialog>
         </>
       )}

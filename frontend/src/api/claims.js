@@ -1,4 +1,4 @@
-﻿// Claims API (F11 + F12) on top of the shared client from F3.
+// Claims API (F11 + F12) on top of the shared client from F3.
 import { request, requestPage, ApiError } from './client.js'
 
 export { ApiError }
