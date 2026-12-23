@@ -2,12 +2,8 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import config from '../config/env.js';
-import User from '../models/User.js';
 import { conflict, unauthenticated, forbidden } from '../utils/ApiError.js';
-import { logSecurityEvent } from './securityLogService.js';
-import { sendEmail, verificationEmail } from './emailService.js';
 import { setVerificationToken } from './verificationTokenService.js';
-import { registrationIpHash } from './accountRiskService.js';
 
 export const COOKIE_NAME = 'token';
 
@@ -15,12 +11,12 @@ export const COOKIE_NAME = 'token';
 // so "unknown email" and "wrong password" take the same time (no timing leak).
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', config.bcryptRounds);
 
-export function isEmailVerificationRequired() {
+export function isEmailVerificationRequired(runtimeConfig = config) {
   const override = process.env.EMAIL_VERIFICATION_REQUIRED;
-  return override === undefined ? config.emailVerificationRequired : override.trim().toLowerCase() !== 'false';
+  return override === undefined ? runtimeConfig.emailVerificationRequired : override.trim().toLowerCase() !== 'false';
 }
 
-async function safelySendEmail(message, req, userId) {
+async function safelySendEmail(message, req, userId, sendEmail, logSecurityEvent) {
   try {
     await sendEmail(message);
   } catch {
@@ -28,28 +24,28 @@ async function safelySendEmail(message, req, userId) {
   }
 }
 
-export async function registerUser({ universityEmail, password, displayName }, req) {
+export async function registerUser({ universityEmail, password, displayName }, req, { userRepository, accountRiskUseCases, sendEmail, verificationEmail, logSecurityEvent }) {
   const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
   try {
-    const emailVerificationRequired = isEmailVerificationRequired();
+    const emailVerificationRequired = isEmailVerificationRequired(config);
     const verifiedAt = emailVerificationRequired ? null : new Date();
-    const user = new User({
+    const user = userRepository.createUser({
       universityEmail,
       passwordHash,
       displayName,
       accountStatus: emailVerificationRequired ? 'PENDING_VERIFICATION' : 'ACTIVE',
       emailVerified: !emailVerificationRequired,
       verifiedAt,
-      registrationIpHash: registrationIpHash(req?.ip),
+      registrationIpHash: accountRiskUseCases.registrationIpHash(req?.ip),
     });
     if (emailVerificationRequired) {
       const token = setVerificationToken(user, 'VERIFY_EMAIL');
-      await user.save();
+      await userRepository.saveUser(user);
       const link = `${config.frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
-      await safelySendEmail({ to: user.universityEmail, ...verificationEmail(link) }, req, user._id);
+      await safelySendEmail({ to: user.universityEmail, ...verificationEmail(link) }, req, user._id, sendEmail, logSecurityEvent);
       return user;
     }
-    await user.save();
+    await userRepository.saveUser(user);
     return user;
   } catch (err) {
     if (err.code === 11000) throw conflict('This email is already registered');
@@ -57,8 +53,8 @@ export async function registerUser({ universityEmail, password, displayName }, r
   }
 }
 
-export async function loginUser({ universityEmail, password }, req) {
-  const user = await User.findOne({ universityEmail }).select('+passwordHash');
+export async function loginUser({ universityEmail, password }, req, { userRepository, logSecurityEvent }) {
+  const user = await userRepository.findForLogin(universityEmail);
   const eligible = user && user.accountStatus !== 'DELETED' && user.passwordHash;
   const ok = await bcrypt.compare(password, eligible ? user.passwordHash : DUMMY_HASH);
   // One generic message for both cases (never say which part was wrong).

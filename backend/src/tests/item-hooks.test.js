@@ -7,9 +7,9 @@ import request from 'supertest';
 import { jest } from '@jest/globals';
 
 jest.unstable_mockModule('../services/itemHooks.js', () => ({
-  afterItemCreated: async () => {
-    throw new Error('boom: the hook crashed');
-  },
+  createItemHooks: () => ({
+    afterItemCreated: async () => { throw new Error('boom: the hook crashed'); },
+  }),
 }));
 
 const { default: app } = await import('../app.js');

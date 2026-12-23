@@ -7,7 +7,9 @@ import AdminAuditLog from '../models/AdminAuditLog.js';
 import { clearTestOutbox, getTestOutbox, failTestEmailsTo, resetTestEmailFailures } from '../services/emailService.js';
 import { setRiskAssessorForTests } from '../services/accountVerificationService.js';
 import { ensureNotLastActiveAdmin } from '../controllers/adminUserController.js';
-import { requestAnthropicRiskAssessment, claimDailyBudget, assessRiskWithSettings } from '../services/accountRiskService.js';
+import { requestAnthropicRiskAssessment, assessRiskWithSettings } from '../services/accountRiskService.js';
+import { accountRiskUseCases } from '../infrastructure/composition/accountRisk.js';
+const { claimDailyBudget } = accountRiskUseCases;
 import { createClaimableItem, createClaimDirect, createItemDirect, createLocation, createLoggedInUser, createUser, clearDb, connectTestDb, closeTestDb, PASSWORD } from './helpers/db.js';
 
 beforeAll(connectTestDb);
@@ -216,10 +218,10 @@ describe('admin user management', () => {
     expect(response.body.data.accountStatus).toBe('ACTIVE');
     const token = tokenFromMail();
     expect(token).toBeTruthy();
-    const set = await request(app).post('/api/v1/auth/set-password').send({ token, password: 'NewPassword123' });
+    const set = await request(app).post('/api/v1/auth/set-password').send({ token, password: 'NewPassword1234' });
     expect(set.status).toBe(200);
-    expect((await request(app).post('/api/v1/auth/login').send({ universityEmail: 'new@example.edu', password: 'NewPassword123' })).status).toBe(200);
-    expect((await request(app).post('/api/v1/auth/set-password').send({ token, password: 'NewPassword456' })).status).toBe(400);
+    expect((await request(app).post('/api/v1/auth/login').send({ universityEmail: 'new@example.edu', password: 'NewPassword1234' })).status).toBe(200);
+    expect((await request(app).post('/api/v1/auth/set-password').send({ token, password: 'NewPassword4567' })).status).toBe(400);
     expect(await AdminAuditLog.exists({ action: 'USER_CREATED_BY_ADMIN' })).toBeTruthy();
   });
 

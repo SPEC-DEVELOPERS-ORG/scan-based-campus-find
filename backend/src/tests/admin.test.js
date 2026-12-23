@@ -3,7 +3,7 @@ import request from 'supertest';
 import app from '../app.js';
 import User from '../models/User.js';
 import AdminAuditLog from '../models/AdminAuditLog.js';
-import { logAdminAction } from '../services/auditService.js';
+import { auditUseCases } from '../infrastructure/composition/audit.js';
 import { sendEmail, getTestOutbox, clearTestOutbox } from '../services/emailService.js';
 import { isObjectId } from '../utils/objectId.js';
 import { connectTestDb, closeTestDb, clearDb, createUser, createLoggedInUser } from './helpers/db.js';
@@ -84,7 +84,7 @@ describe('helpers', () => {
 
   it('logAdminAction stores an entry and the model has no update/delete helper', async () => {
     const admin = await createUser({ role: 'ADMIN' });
-    await logAdminAction({ adminId: admin._id, action: 'TEST', targetType: 'X', targetId: 1, meta: { a: 1 } });
+    await auditUseCases.logAdminAction({ adminId: admin._id, action: 'TEST', targetType: 'X', targetId: 1, meta: { a: 1 } });
     const log = await AdminAuditLog.findOne();
     expect(log.targetId).toBe('1');
   });

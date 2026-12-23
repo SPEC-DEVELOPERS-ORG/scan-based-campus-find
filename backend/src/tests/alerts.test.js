@@ -3,7 +3,9 @@ import request from 'supertest';
 import app from '../app.js';
 import SavedAlert from '../models/SavedAlert.js';
 import ItemReport from '../models/ItemReport.js';
-import { notifyMatches, MAX_ACTIVE_ALERTS } from '../services/alertService.js';
+import { alertUseCases } from '../infrastructure/composition/alerts.js';
+import { MAX_ACTIVE_ALERTS } from '../services/alertService.js';
+const { notifyMatches } = alertUseCases;
 import { getTestOutbox, clearTestOutbox, failTestEmailsTo, resetTestEmailFailures } from '../services/emailService.js';
 import config from '../config/env.js';
 import {

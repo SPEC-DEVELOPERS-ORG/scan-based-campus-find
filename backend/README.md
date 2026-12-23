@@ -83,17 +83,22 @@ backend/
     app.js            builds the Express app (security, CORS, routes, errors)
     server.js         connects to MongoDB and starts listening
     config/           env.js (settings), db.js (MongoDB connection)
-    models/           Mongoose schemas: User, CampusLocation, ItemReport, ItemPrivateDetail, Claim, SavedAlert, AdminAuditLog
+    models/           Mongoose schemas and response serializers
+    domain/           persistence-independent business rules (claim policy/status transitions)
+    application/      repository port definitions for feature use cases
+    infrastructure/
+      adapters/mongo/ MongoDB implementations of application ports
+      composition/    selects adapters and connects application dependencies
     routes/           which URL goes to which controller (all under /api/v1)
     controllers/      read the request, call a service, send the response
-    services/         the real rules (claims, alerts, images, email, ...)
+    services/         application use cases and external provider services
     middleware/       auth.js (login/roles), validate.js, upload.js, errorHandler.js, rateLimiters.js
     validators/       zod rules for request data
     utils/            ApiError, asyncHandler, objectId, pagination, imageType, idDocument
     tests/            Jest + Supertest tests
 ```
 
-How a request flows: **route → middleware (login, validation) → controller → service → model**.
+Feature persistence flows through a port: **route → middleware → controller → use case → repository port → adapter → database**. The MongoDB adapter is selected in `infrastructure/composition/`.
 
 ## 6. API
 
