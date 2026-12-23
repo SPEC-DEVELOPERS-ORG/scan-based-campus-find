@@ -12,6 +12,7 @@ export const PUBLIC_STATUSES = ['OPEN', 'CLAIM_PENDING'];
 
 const imageSchema = new mongoose.Schema({
   key: { type: String, required: true }, // file name in storage, e.g. "3f2c....jpg"
+  storageProvider: { type: String, enum: ['local', 'cloudinary'], default: 'local' },
   contentType: { type: String, required: true },
   size: { type: Number, required: true },
   visibility: { type: String, enum: ['PUBLIC', 'RESTRICTED'], default: 'PUBLIC' },

@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verify } from 'otplib';
 import config from '../config/env.js';
+import User from '../models/User.js';
 
 const encryptionKey = () => createHash('sha256').update(config.mfaEncryptionKey).digest();
 
@@ -9,10 +10,20 @@ export const createTotpSecret = () => generateSecret();
 export const createTotpUri = (email, secret) =>
   generateURI({ issuer: 'CampusFind', label: email, secret });
 
-export async function verifyTotp(secret, code) {
-  if (!/^\d{6}$/.test(String(code || ''))) return false;
-  const result = await verify({ secret, token: String(code), epochTolerance: 30 });
-  return result.valid;
+export async function verifyTotp(secret, code, afterTimeStep) {
+  if (!/^\d{6}$/.test(String(code || ''))) return null;
+  const result = await verify({ secret, token: String(code), epochTolerance: 30, ...(Number.isFinite(afterTimeStep) ? { afterTimeStep } : {}) });
+  return result.valid ? result.timeStep : null;
+}
+
+export async function consumeTotp(user, secret, code) {
+  const timeStep = await verifyTotp(secret, code, user.mfaLastAcceptedTimeStep);
+  if (timeStep === null) return false;
+  const updated = await User.updateOne(
+    { _id: user._id, mfaEnabled: true, $or: [{ mfaLastAcceptedTimeStep: { $lt: timeStep } }, { mfaLastAcceptedTimeStep: { $exists: false } }] },
+    { $set: { mfaLastAcceptedTimeStep: timeStep } }
+  );
+  return updated.modifiedCount === 1;
 }
 
 export function encryptSecret(secret) {

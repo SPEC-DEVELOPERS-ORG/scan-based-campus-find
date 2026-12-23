@@ -2,6 +2,7 @@
 export default {
   testEnvironment: 'node',
   transform: {}, // we use native ES modules, so no Babel transform
+  setupFiles: ['<rootDir>/src/tests/setup.js'],
   testMatch: ['**/src/tests/**/*.test.js'],
   globalSetup: '<rootDir>/src/tests/globalSetup.js',
   globalTeardown: '<rootDir>/src/tests/globalTeardown.js',

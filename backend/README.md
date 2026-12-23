@@ -44,7 +44,7 @@ While running locally in development, open http://localhost:5000/api-docs to bro
 | `ALLOWED_EMAIL_DOMAINS` | University email domains that may register, comma-separated | `example.edu` |
 | `CLIENT_URL` | *(optional)* Address of the student website, used in email links. Default: the first `CORS_ORIGINS` item | `http://localhost:5173` |
 | `UPLOAD_DIR` | *(optional)* Folder for uploaded images. Default: `uploads` | `uploads` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(optional)* Set all three to enable Cloudinary storage; otherwise local `UPLOAD_DIR` storage is used. Keep the API secret only in the backend environment. | Cloudinary dashboard values |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(optional)* Leave all three empty for local storage, or populate all three to enable Cloudinary. Partial configuration is invalid. Keep the API secret only in the backend environment. | Cloudinary dashboard values |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only for `npm run seed:admin` (first administrator) | `admin@example.edu` |
 
 ## 3. First administrator and sample data
@@ -126,4 +126,4 @@ The request and response details for email verification, password setup, risk re
 
 ## Production security setup
 
-See [Security operations](docs/SECURITY_OPERATIONS.md) for HTTPS, MFA, WAF/DDoS, MongoDB network restrictions, monitoring, backups, and recovery setup. Production requires a unique `MFA_ENCRYPTION_KEY` and canonical `PUBLIC_API_URL`. New registrations require a 15-character password. Admin endpoints require an active administrator session and email/password sign-in; MFA is optional for students.
+See [Security operations](docs/SECURITY_OPERATIONS.md) for HTTPS, MFA, WAF/DDoS, MongoDB network restrictions, monitoring, backups, and recovery setup. Production requires a unique `MFA_ENCRYPTION_KEY` and canonical `PUBLIC_API_URL`. New passwords require 15 characters. Students and administrators may enable MFA; accounts with MFA enabled must provide a second factor at login.

@@ -33,8 +33,6 @@ export async function verifyEmail(token, req) {
   if (!user || user.accountStatus !== 'PENDING_VERIFICATION') throw invalidToken();
 
   const now = new Date();
-  user.emailVerified = true;
-  user.verifiedAt = now;
   const recentAccounts = user.registrationIpHash
     ? await countRecentRegistrationsFromIp(user.registrationIpHash, now)
     : 1;
@@ -50,14 +48,21 @@ export async function verifyEmail(token, req) {
   }
 
   const approved = isLowRiskApproval(risk);
-  user.accountStatus = approved ? 'ACTIVE' : 'PENDING_REVIEW';
-  await user.save();
+  const accountStatus = approved ? 'ACTIVE' : 'PENDING_REVIEW';
   await logAdminAction({
     action: approved ? 'USER_AUTO_VERIFIED' : 'USER_SENT_TO_REVIEW',
     targetType: 'User',
     targetId: user._id,
     meta: { aiScore: risk.riskScore, reasons: risk.reasons },
   });
+  const updated = await User.updateOne(
+    { _id: user._id, accountStatus: 'PENDING_VERIFICATION' },
+    { $set: { emailVerified: true, verifiedAt: now, accountStatus } }
+  );
+  if (updated.modifiedCount !== 1) throw conflict('Account status changed during verification. Contact an administrator.');
+  user.emailVerified = true;
+  user.verifiedAt = now;
+  user.accountStatus = accountStatus;
   if (approved) {
     const link = `${config.frontendUrl}/login`;
     await sendSafely({ to: user.universityEmail, ...accountApprovedEmail(link) }, req, user._id);
@@ -71,6 +76,7 @@ export async function createAdminStudent({ universityEmail, displayName }, admin
     universityEmail,
     displayName,
     passwordHash: randomPasswordHash,
+    passwordSet: false,
     role: 'STUDENT',
     accountStatus: 'ACTIVE',
     emailVerified: true,
@@ -91,10 +97,22 @@ export async function createAdminStudent({ universityEmail, displayName }, admin
   return toSafeUser(user);
 }
 
+export async function reissuePasswordSetup(userId, admin, req) {
+  const user = await User.findOne({ _id: userId, role: 'STUDENT', accountStatus: 'ACTIVE', passwordSet: false })
+    .select('+verificationTokenHash +verificationTokenExpiresAt +verificationPurpose');
+  if (!user) throw badRequest('This account is not eligible for a password setup invite');
+  const token = setVerificationToken(user, 'SET_PASSWORD');
+  await user.save();
+  await logAdminAction({ adminId: admin._id, action: 'USER_PASSWORD_INVITE_REISSUED', targetType: 'User', targetId: user._id });
+  const link = `${config.frontendUrl}/set-password?token=${encodeURIComponent(token)}`;
+  await sendSafely({ to: user.universityEmail, ...setPasswordEmail(link) }, req, user._id);
+}
+
 export async function setPasswordWithToken(token, password) {
   const user = await consumeVerificationToken(token, 'SET_PASSWORD', '+passwordHash');
   if (!user || user.accountStatus !== 'ACTIVE' || !user.emailVerified) throw badRequest('This link is invalid, expired, or already used.');
   user.passwordHash = await bcrypt.hash(password, config.bcryptRounds);
+  user.passwordSet = true;
   await user.save();
   return toSafeUser(user);
 }

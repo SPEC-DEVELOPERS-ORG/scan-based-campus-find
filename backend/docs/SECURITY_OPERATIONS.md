@@ -1,6 +1,6 @@
 # CampusFind security operations
 
-The application includes password hashing and length checks, cookie sessions, role and ownership checks, input validation and MongoDB operator sanitization, Helmet headers, exact CORS and cookie-authenticated origin checks, request throttling, optional student MFA with one-use recovery codes, request IDs, and JSON security events. Admin APIs require an active administrator session and email/password sign-in; they do not require MFA. These are application controls; the hosting, DNS, database and monitoring controls below still need to be configured for each deployment.
+The application includes password hashing and length checks, cookie sessions, role and ownership checks, input validation and MongoDB operator sanitization, Helmet headers, exact CORS and cookie-authenticated origin checks, request throttling, MFA with one-use recovery codes, request IDs, and JSON security events. Admin APIs require an active administrator session. Administrators who enroll MFA must use it at sign-in. These are application controls; the hosting, DNS, database and monitoring controls below still need to be configured for each deployment.
 
 ## Before deployment
 
@@ -16,9 +16,9 @@ The application includes password hashing and length checks, cookie sessions, ro
 
 ## MFA and account recovery
 
-- Student MFA is optional. Administrator access uses email and password.
+- MFA is optional for students and administrators. Any account with MFA enabled must present an authenticator or one-use recovery code at sign-in.
 - Save recovery codes offline in a private password manager. Each code works once; regenerating codes invalidates the old set.
-- Keep a documented, identity-verified admin account recovery process.
+- If an authenticator is lost, use a recovery code with the password to disable MFA or replace recovery codes. If all recovery codes are lost, an administrator can use `POST /api/v1/admin/users/:id/reset-mfa` after verifying the student's identity out of band. The student should sign in, enroll a new authenticator, and save the new recovery codes.
 
 ## Logs and incident response
 

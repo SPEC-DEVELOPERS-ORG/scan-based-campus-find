@@ -1,6 +1,6 @@
 # Authentication and admin user API
 
-All endpoints use `/api/v1`. JSON errors follow `{ "error": { "code", "message", "details": [] } }`; successful responses use `{ "data": ... }`. Admin routes also require the signed-in ADMIN to have authenticator MFA enabled.
+All endpoints use `/api/v1`. JSON errors follow `{ "error": { "code", "message", "details": [] } }`; successful responses use `{ "data": ... }`. Admin routes require a signed-in user with the ADMIN role. Administrators who enroll MFA must provide a second factor at login.
 
 ## Account states
 
@@ -84,6 +84,10 @@ ADMIN session required. Body: `{ "reason": "required explanation" }`, reason 3â€
 
 Example (`200`): `{"data":{"id":"65f000000000000000000001","accountStatus":"DELETED"}}`.
 
+## `POST /admin/users/:id/reset-mfa`
+
+ADMIN session required. Clears MFA enrollment for a non-deleted student account after the administrator verifies the student's identity out of band. The student can then sign in and enroll a new authenticator. This action is recorded in the admin audit log.
+
 ## Environment
 
-See `backend/.env.example`. `EMAIL_VERIFICATION_REQUIRED` defaults true; the test setup forces false for legacy suites. `FRONTEND_URL` builds verification, password setup, and login links. `EMAIL_PROVIDER` is `console` (default), `smtp`, or `resend`; SMTP uses `SMTP_HOST`, `SMTP_PORT`, optional `SMTP_USER`/`SMTP_PASS`, and `EMAIL_FROM`; Resend uses `RESEND_API_KEY` and `EMAIL_FROM`. Anthropic review uses `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS` (5000 default), `AI_DAILY_LIMIT` (500 default), and `AI_APPROVE_BELOW` (30 default). The daily API-call budget is stored in MongoDB and shared by backend instances. Without an AI key, verified users enter manual review.
+See `backend/.env.example`. `EMAIL_VERIFICATION_REQUIRED` defaults true; the test setup forces false for legacy suites. `FRONTEND_URL` builds verification, password setup, and login links. `EMAIL_PROVIDER` is `console` (default), `smtp`, or `resend`; SMTP uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`/`SMTP_PASS`, and `EMAIL_FROM`; Resend uses `RESEND_API_KEY` and `EMAIL_FROM`. Anthropic review uses `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS` (5000 default), `AI_DAILY_LIMIT` (500 default), and `AI_APPROVE_BELOW` (30 default). The daily API-call budget is stored in MongoDB and shared by backend instances. Without an AI key, verified users enter manual review.

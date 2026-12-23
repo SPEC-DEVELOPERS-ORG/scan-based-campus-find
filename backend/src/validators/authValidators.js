@@ -18,7 +18,7 @@ export const registerSchema = z.object({
   ),
   password: z
     .string({ error: 'Password is required' })
-    .min(8, 'Password must be at least 8 characters')
+    .min(15, 'Password must be at least 15 characters')
     .max(72, 'Password must be at most 72 characters')
     .refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
   displayName: z.string().trim().max(50, 'Display name must be at most 50 characters').optional(),
@@ -26,7 +26,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   universityEmail: emailField,
-  password: z.string({ error: 'Password is required' }).min(1, 'Password is required').max(72).refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
+  password: z.string({ error: 'Password is required' }).min(1, 'Password is required').max(72),
   mfaCode: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code').optional(),
   recoveryCode: z.string().trim().min(10).max(64).optional(),
 }).refine((body) => !(body.mfaCode && body.recoveryCode), {
@@ -37,13 +37,16 @@ export const loginSchema = z.object({
 export const mfaEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code') });
 
 export const mfaDisableSchema = z.object({
-  password: z.string().min(1).max(72).refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code'),
+  password: z.string().min(1).max(72),
+  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code').optional(),
+  recoveryCode: z.string().trim().min(10).max(64).optional(),
+}).refine((body) => Boolean(body.code) !== Boolean(body.recoveryCode), {
+  path: ['code'], error: 'Enter either an authenticator code or a recovery code',
 });
 
 export const verifyEmailSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Enter a valid verification token') });
 export const resendVerificationSchema = z.object({ universityEmail: emailField });
 export const setPasswordSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Enter a valid password setup token'),
-  password: z.string().min(8, 'Use at least 8 characters').max(72).refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
+  password: z.string().min(15, 'Use at least 15 characters').max(72).refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
 });

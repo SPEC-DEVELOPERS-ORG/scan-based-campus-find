@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
 import Pagination from '../components/Pagination.jsx'
@@ -23,61 +23,68 @@ function Claims() {
   const [note, setNote] = useState('')
   const [savingId, setSavingId] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const requestGeneration = useRef(0)
+  const selectionGeneration = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++requestGeneration.current
     setLoading(true)
     setError('')
     try {
       const result = await claimsApi.listClaims({ page, limit: PAGE_SIZE, status })
-      setClaims(result.data)
-      setTotal(result.meta.total)
+      if (requestId === requestGeneration.current) { setClaims(result.data); setTotal(result.meta.total) }
     } catch (requestError) {
-      setError(requestError.message || 'Could not load claims.')
+      if (requestId === requestGeneration.current) setError(requestError.message || 'Could not load claims.')
     } finally {
-      setLoading(false)
+      if (requestId === requestGeneration.current) setLoading(false)
     }
   }, [page, status, refreshKey])
 
   useEffect(() => { load() }, [load])
 
   const openClaim = async (id) => {
+    const selectionId = ++selectionGeneration.current
+    setSelected(null)
+    setNote('')
     setError('')
     try {
-      setSelected(await claimsApi.getClaim(id))
-      setNote('')
+      const detail = await claimsApi.getClaim(id)
+      if (selectionId === selectionGeneration.current) { setSelected(detail); setNote('') }
     } catch (requestError) {
-      setError(requestError.message || 'Could not load claim details.')
+      if (selectionId === selectionGeneration.current) setError(requestError.message || 'Could not load claim details.')
     }
   }
 
   const act = async (claim, decision) => {
+    const selectionId = selectionGeneration.current
     setSavingId(claim.id)
     setError('')
     setNotice('')
     try {
       await claimsApi.reviewClaim(claim.id, decision, note.trim() || undefined)
-      setSelected(null)
+      if (selectionId === selectionGeneration.current) setSelected(null)
       setNotice(decision === 'APPROVED' ? 'Claim approved.' : 'Claim rejected.')
       setRefreshKey((value) => value + 1)
     } catch (requestError) {
-      setError(requestError.message || 'Could not update claim.')
+      if (selectionId === selectionGeneration.current) setError(requestError.message || 'Could not update claim.')
     } finally {
-      setSavingId('')
+      if (selectionId === selectionGeneration.current) setSavingId('')
     }
   }
 
   const markReturned = async (claim) => {
+    const selectionId = selectionGeneration.current
     setSavingId(claim.id)
     setError('')
     try {
       await claimsApi.markReturned(claim.id)
-      setSelected(null)
+      if (selectionId === selectionGeneration.current) setSelected(null)
       setNotice('Item marked as returned.')
       setRefreshKey((value) => value + 1)
     } catch (requestError) {
-      setError(requestError.message || 'Could not mark item as returned.')
+      if (selectionId === selectionGeneration.current) setError(requestError.message || 'Could not mark item as returned.')
     } finally {
-      setSavingId('')
+      if (selectionId === selectionGeneration.current) setSavingId('')
     }
   }
 
@@ -88,7 +95,7 @@ function Claims() {
       {notice && <Alert type="success">{notice}</Alert>}
       {error && <Alert type="error">{error}</Alert>}
       <div className="admin-users__filters">
-        <Select label="Claim status" name="claimStatus" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelected(null) }} placeholder="All statuses" options={statuses.map((value) => ({ value, label: value.replaceAll('_', ' ') }))} />
+        <Select label="Claim status" name="claimStatus" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); selectionGeneration.current += 1; setSelected(null) }} placeholder="All statuses" options={statuses.map((value) => ({ value, label: value.replaceAll('_', ' ') }))} />
       </div>
       {loading ? <p role="status">Loading claims…</p> : claims.length === 0 ? <div className="empty-state"><h2 className="empty-state__title">No claims found</h2><p className="empty-state__message">Try another status filter.</p></div> : (
         <div className="admin-users__table-wrap">
@@ -106,7 +113,7 @@ function Claims() {
       )}
       <Pagination page={page} totalPages={Math.ceil(total / PAGE_SIZE)} onChange={setPage} />
       {selected && <section className="admin-detail" aria-labelledby="claim-detail-title">
-        <div className="admin-detail__heading"><h2 id="claim-detail-title">Claim review</h2><Button variant="secondary" onClick={() => setSelected(null)}>Close</Button></div>
+        <div className="admin-detail__heading"><h2 id="claim-detail-title">Claim review</h2><Button variant="secondary" onClick={() => { selectionGeneration.current += 1; setSelected(null) }}>Close</Button></div>
         <p><strong>Item:</strong> {selected.item?.title} · {selected.item?.category}</p>
         <p><strong>Claimant:</strong> {selected.claimant?.displayName} ({selected.claimant?.universityEmail})</p>
         {selected.item?.description && <p><strong>Item description:</strong> {selected.item.description}</p>}

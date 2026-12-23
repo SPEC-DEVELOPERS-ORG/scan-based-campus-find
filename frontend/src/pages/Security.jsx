@@ -7,10 +7,11 @@ import { authApi } from '../api'
 import { useAuth } from '../context/useAuth.js'
 
 export default function Security() {
-  const { user, refresh } = useAuth()
+  const { user, refresh, updateUser } = useAuth()
   const [setup, setSetup] = useState(null)
   const [qr, setQr] = useState('')
   const [code, setCode] = useState('')
+  const [recoveryCode, setRecoveryCode] = useState('')
   const [password, setPassword] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState([])
   const [message, setMessage] = useState('')
@@ -18,9 +19,10 @@ export default function Security() {
 
   const run = async (action) => { setError(''); setMessage(''); try { await action() } catch (e) { setError(e.message || 'Request failed') } }
   const begin = () => run(async () => { const info = await authApi.startMfa(); setSetup(info); setQr(await QRCode.toDataURL(info.otpauthUrl)) })
-  const enable = () => run(async () => { const result = await authApi.enableMfa(code); setRecoveryCodes(result.recoveryCodes); setSetup(null); setMessage('MFA enabled. Save these recovery codes somewhere private; they are shown only once.'); await refresh() })
-  const disable = () => run(async () => { await authApi.disableMfa(password, code); setPassword(''); setCode(''); setMessage('MFA disabled.'); await refresh() })
-  const renew = () => run(async () => { const result = await authApi.regenerateRecoveryCodes(password, code); setRecoveryCodes(result.recoveryCodes); setMessage('New recovery codes generated. Previous codes no longer work.') })
+  const enable = () => run(async () => { const result = await authApi.enableMfa(code); setRecoveryCodes(result.recoveryCodes); setSetup(null); updateUser({ mfaEnabled: true }); setMessage('MFA enabled. Save these recovery codes somewhere private; they are shown only once.'); })
+  const factor = () => recoveryCode ? { recoveryCode } : { code }
+  const disable = () => run(async () => { await authApi.disableMfa(password, factor()); setPassword(''); setCode(''); setRecoveryCode(''); updateUser({ mfaEnabled: false }); setMessage('MFA disabled.'); await refresh() })
+  const renew = () => run(async () => { const result = await authApi.regenerateRecoveryCodes(password, factor()); setRecoveryCodes(result.recoveryCodes); setCode(''); setRecoveryCode(''); setMessage('New recovery codes generated. Previous codes no longer work.') })
 
   return <section className="auth-page"><h1 className="page-title">Account security</h1>
     <p>Authenticator MFA: <strong>{user?.mfaEnabled ? 'Enabled' : 'Not enabled'}</strong></p>
@@ -34,6 +36,7 @@ export default function Security() {
     </div>}
     {user?.mfaEnabled && <div><TextInput label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <TextInput label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
+      <TextInput label="Or recovery code" name="recoveryCode" autoComplete="off" value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} />
       <Button onClick={renew}>Generate new recovery codes</Button>{' '}<Button variant="danger" onClick={disable}>Disable MFA</Button>
     </div>}
   </section>

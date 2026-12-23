@@ -59,6 +59,7 @@ async function send({ to, subject, text, html }) {
       host: config.smtp.host,
       port: config.smtp.port,
       secure: config.smtp.secure,
+      requireTLS: !config.smtp.secure,
       connectionTimeout: 10000,
       socketTimeout: 10000,
       auth: { user: config.smtp.user, pass: config.smtp.pass },
@@ -70,7 +71,7 @@ async function send({ to, subject, text, html }) {
     return true;
   } catch (error) {
     console.error(`Email delivery failed (${maskAddress(to)}): ${String(error?.code || error?.name || 'send error').slice(0, 80)}`);
-    return false;
+    throw error;
   }
 }
 

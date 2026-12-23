@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --setupFiles=./src/tests/setup.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "seed:admin": "node scripts/seed-admin.js",
     "seed:locations": "node scripts/seed-locations.js",
     "email:ethereal": "node scripts/ethereal-account.js",

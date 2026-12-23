@@ -9,6 +9,8 @@ import {
   decryptSecret,
   encryptSecret,
   verifyTotp,
+  consumeTotp,
+  recoveryHashMatches,
 } from '../services/mfaService.js';
 import { logSecurityEvent } from '../services/securityLogService.js';
 
@@ -50,7 +52,8 @@ export const enableMfa = asyncHandler(async (req, res) => {
   }
 
   const secret = decryptSecret(user.mfaPendingSecretEncrypted);
-  if (!(await verifyTotp(secret, req.valid.body.code))) throw badRequest('Authenticator code is invalid');
+  const timeStep = await verifyTotp(secret, req.valid.body.code);
+  if (timeStep === null) throw badRequest('Authenticator code is invalid');
 
   const { codes, hashes } = createRecoveryCodes();
   user.mfaSecretEncrypted = user.mfaPendingSecretEncrypted;
@@ -58,6 +61,7 @@ export const enableMfa = asyncHandler(async (req, res) => {
   user.mfaPendingExpiresAt = undefined;
   user.mfaRecoveryCodeHashes = hashes;
   user.mfaEnabled = true;
+  user.mfaLastAcceptedTimeStep = timeStep;
   await user.save();
 
   logSecurityEvent('auth.mfa.enabled', req, { userId: String(user._id) });
@@ -65,30 +69,27 @@ export const enableMfa = asyncHandler(async (req, res) => {
 });
 
 export const disableMfa = asyncHandler(async (req, res) => {
-  const user = await User.findById(userId(req)).select('+passwordHash +mfaSecretEncrypted +mfaRecoveryCodeHashes');
+  const user = await User.findById(userId(req)).select('+passwordHash +mfaSecretEncrypted +mfaRecoveryCodeHashes +mfaLastAcceptedTimeStep');
   if (!user) throw notFound('User not found');
   if (!user.mfaEnabled) throw conflict('MFA is not enabled');
   if (!(await bcrypt.compare(req.valid.body.password, user.passwordHash))) throw unauthenticated('Invalid password');
-  if (!(await verifyTotp(decryptSecret(user.mfaSecretEncrypted), req.valid.body.code))) {
-    throw forbidden('Authenticator code is invalid');
-  }
+  await verifyManagementFactor(user, req.valid.body);
 
   user.mfaEnabled = false;
   user.mfaSecretEncrypted = undefined;
   user.mfaRecoveryCodeHashes = [];
+  user.mfaLastAcceptedTimeStep = undefined;
   await user.save();
   logSecurityEvent('auth.mfa.disabled', req, { userId: String(user._id) });
   res.status(200).json({ data: { mfaEnabled: false } });
 });
 
 export const regenerateRecoveryCodes = asyncHandler(async (req, res) => {
-  const user = await User.findById(userId(req)).select('+passwordHash +mfaSecretEncrypted +mfaRecoveryCodeHashes');
+  const user = await User.findById(userId(req)).select('+passwordHash +mfaSecretEncrypted +mfaRecoveryCodeHashes +mfaLastAcceptedTimeStep');
   if (!user) throw notFound('User not found');
   if (!user.mfaEnabled) throw conflict('Enable MFA before generating recovery codes');
   if (!(await bcrypt.compare(req.valid.body.password, user.passwordHash))) throw unauthenticated('Invalid password');
-  if (!(await verifyTotp(decryptSecret(user.mfaSecretEncrypted), req.valid.body.code))) {
-    throw forbidden('Authenticator code is invalid');
-  }
+  await verifyManagementFactor(user, req.valid.body);
 
   const { codes, hashes } = createRecoveryCodes();
   user.mfaRecoveryCodeHashes = hashes;
@@ -96,3 +97,16 @@ export const regenerateRecoveryCodes = asyncHandler(async (req, res) => {
   logSecurityEvent('auth.mfa.recovery_codes_regenerated', req, { userId: String(user._id) });
   res.status(200).json({ data: { recoveryCodes: codes } });
 });
+
+async function verifyManagementFactor(user, { code, recoveryCode }) {
+  if (recoveryCode) {
+    const hash = user.mfaRecoveryCodeHashes.find((candidate) => recoveryHashMatches(recoveryCode, candidate));
+    if (!hash) throw forbidden('Recovery code is invalid');
+    const consumed = await User.updateOne({ _id: user._id, mfaRecoveryCodeHashes: hash }, { $pull: { mfaRecoveryCodeHashes: hash } });
+    if (consumed.modifiedCount !== 1) throw forbidden('Recovery code is invalid');
+    return;
+  }
+  if (!(await consumeTotp(user, decryptSecret(user.mfaSecretEncrypted), code))) {
+    throw forbidden('Authenticator code is invalid or has already been used');
+  }
+}

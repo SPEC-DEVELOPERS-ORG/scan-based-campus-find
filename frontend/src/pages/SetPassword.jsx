@@ -21,8 +21,8 @@ export default function SetPassword() {
   const submit = async (event) => {
     event.preventDefault()
     setError('')
-    if (password.length < 8 || password.length > 72 || new TextEncoder().encode(password).length > 72) {
-      setError('Use a password with 8 to 72 characters and at most 72 UTF-8 bytes.')
+    if (password.length < 15 || password.length > 72 || new TextEncoder().encode(password).length > 72) {
+      setError('Use a password with 15 to 72 characters and at most 72 UTF-8 bytes.')
       return
     }
     if (password !== confirmPassword) {
@@ -49,7 +49,7 @@ export default function SetPassword() {
         <Alert type="success" title="Password saved">You can now sign in to CampusFind.</Alert>
         <Link className="btn btn--primary" to="/login">Go to login</Link>
       </> : token && <form onSubmit={submit} noValidate className="auth-form">
-        <TextInput label="New password" name="password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPasswordValue(event.target.value)} hint="Use 8 to 72 characters." required />
+        <TextInput label="New password" name="password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPasswordValue(event.target.value)} hint="Use 15 to 72 characters." required />
         <TextInput label="Confirm new password" name="confirmPassword" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
         <Button type="submit" loading={submitting} block>Save password</Button>
       </form>}

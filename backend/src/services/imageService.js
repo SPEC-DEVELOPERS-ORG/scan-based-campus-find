@@ -34,11 +34,11 @@ export async function addImages(item, files) {
     for (const { file, type } of checked) {
       const key = await storage.save(file.buffer, type.ext);
       savedKeys.push(key);
-      item.images.push({ key, contentType: type.contentType, size: file.size, visibility: 'PUBLIC' });
+      item.images.push({ key, storageProvider: storage.currentProvider(), contentType: type.contentType, size: file.size, visibility: 'PUBLIC' });
     }
     await item.save();
   } catch (err) {
-    await Promise.all(savedKeys.map((key) => storage.remove(key)));
+    await Promise.all(savedKeys.map((key) => storage.remove(key, storage.currentProvider())));
     throw err;
   }
 
@@ -59,7 +59,7 @@ export async function findViewableImage(key, viewer) {
 
   const publicImage = item.isPubliclyListed && image.visibility === 'PUBLIC';
   if (!publicImage && !isOwner && !isAdmin) throw notFound('Image not found');
-  if (!(await storage.exists(key))) throw notFound('Image not found');
+  if (!(await storage.exists(key, image.storageProvider))) throw notFound('Image not found');
 
   return { image, isPublic: publicImage };
 }

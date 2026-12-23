@@ -94,8 +94,8 @@ function Login() {
           required
         />
         {needsMfa && <>
-          <TextInput label="Authenticator code" name="mfaCode" inputMode="numeric" autoComplete="one-time-code" value={values.mfaCode} onChange={onChange} />
-          <TextInput label="Recovery code (use instead)" name="recoveryCode" autoComplete="off" value={values.recoveryCode} onChange={onChange} />
+          <TextInput label="Authenticator code" name="mfaCode" inputMode="numeric" autoComplete="one-time-code" value={values.mfaCode} onChange={onChange} error={fieldErrors.mfaCode} />
+          <TextInput label="Recovery code (use instead)" name="recoveryCode" autoComplete="off" value={values.recoveryCode} onChange={onChange} error={fieldErrors.recoveryCode} />
         </>}
         <TextInput
           label="Password"

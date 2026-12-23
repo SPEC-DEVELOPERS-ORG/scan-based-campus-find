@@ -22,6 +22,7 @@ if (config.cloudinary) {
 const KEY_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|png|webp)$/;
 
 export const isValidKey = (key) => typeof key === 'string' && KEY_PATTERN.test(key);
+export const currentProvider = () => config.cloudinary ? 'cloudinary' : 'local';
 
 const filePath = (key) => {
   if (!isValidKey(key)) throw new Error('Invalid storage key');
@@ -46,28 +47,33 @@ export async function save(buffer, ext) {
   return key;
 }
 
-export function stream(key) {
-  if (config.cloudinary) {
+export function stream(key, provider = currentProvider()) {
+  if (provider === 'cloudinary' && config.cloudinary) {
     const ext = key.slice(key.lastIndexOf('.') + 1);
     const url = cloudinary.url(cloudinaryId(key), {
       type: 'authenticated', resource_type: 'image', format: ext, secure: true, sign_url: true,
     });
     return fetch(url).then(async (response) => {
       if (response.ok && response.body) return response.body;
-      // Keep images uploaded before the Cloudinary switch readable from UPLOAD_DIR.
-      try {
-        await fs.access(filePath(key));
-        return createReadStream(filePath(key));
-      } catch {
-        throw notFound('Image not found');
-      }
-    });
+      if (response.body) await response.body.cancel().catch(() => {});
+      return localFallback(key);
+    }).catch(() => localFallback(key));
   }
   return createReadStream(filePath(key));
 }
 
-export async function exists(key) {
-  if (config.cloudinary) return true;
+async function localFallback(key) {
+  // Keep images uploaded before the Cloudinary switch readable from UPLOAD_DIR.
+  try {
+    await fs.access(filePath(key));
+    return createReadStream(filePath(key));
+  } catch {
+    throw notFound('Image not found');
+  }
+}
+
+export async function exists(key, provider = currentProvider()) {
+  if (provider === 'cloudinary') return Boolean(config.cloudinary);
   try {
     await fs.access(filePath(key));
     return true;
@@ -76,8 +82,8 @@ export async function exists(key) {
   }
 }
 
-export async function remove(key) {
-  if (config.cloudinary) {
+export async function remove(key, provider = currentProvider()) {
+  if (provider === 'cloudinary' && config.cloudinary) {
     await cloudinary.uploader.destroy(cloudinaryId(key), { resource_type: 'image', type: 'authenticated', invalidate: true });
     await fs.rm(filePath(key), { force: true });
     return;

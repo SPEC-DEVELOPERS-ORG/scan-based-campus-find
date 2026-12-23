@@ -61,8 +61,10 @@ function Users() {
     try {
       const result = await usersApi.listUsers({ page, limit: PAGE_SIZE, q: query, status, role })
       if (active()) {
-        setUsers(result.data)
         setMeta(result.meta)
+        const lastPage = Math.max(1, Math.ceil(result.meta.total / PAGE_SIZE))
+        if (page > lastPage) setPage(lastPage)
+        else setUsers(result.data)
       }
     } catch (requestError) {
       if (active()) setError(requestError.message || 'Could not load users.')
@@ -105,10 +107,24 @@ function Users() {
     setNotice('')
     try {
       await usersApi.updateStatus(target.id, nextStatus)
-      setNotice(nextStatus === 'ACTIVE' && target.accountStatus === 'PENDING_REVIEW' ? 'Account approved and approval email sent.' : 'Account status updated.')
+      setNotice(nextStatus === 'ACTIVE' && target.accountStatus === 'PENDING_REVIEW' ? 'Account approved.' : 'Account status updated.')
       setRefreshKey((value) => value + 1)
     } catch (requestError) {
       setError(requestError.message || 'Could not update account status.')
+    } finally {
+      setSavingId('')
+    }
+  }
+
+  const resendInvite = async (target) => {
+    setSavingId(target.id)
+    setError('')
+    setNotice('')
+    try {
+      await usersApi.reissueInvite(target.id)
+      setNotice(`A password setup invite was requested for ${target.universityEmail}.`)
+    } catch (requestError) {
+      setError(requestError.message || 'Could not reissue the password setup invite.')
     } finally {
       setSavingId('')
     }
@@ -185,6 +201,7 @@ function Users() {
               {target.accountStatus === 'PENDING_REVIEW' && <Button loading={savingId === target.id} onClick={() => changeStatus(target, 'ACTIVE')}>Approve</Button>}
               {target.accountStatus === 'ACTIVE' && <Button variant="secondary" loading={savingId === target.id} onClick={() => changeStatus(target, 'SUSPENDED')}>Suspend</Button>}
               {target.accountStatus === 'SUSPENDED' && <Button variant="secondary" loading={savingId === target.id} onClick={() => changeStatus(target, 'ACTIVE')}>Reactivate</Button>}
+              {target.role === 'STUDENT' && target.accountStatus === 'ACTIVE' && target.passwordSet === false && <Button variant="secondary" loading={savingId === target.id} onClick={() => resendInvite(target)}>Resend password invite</Button>}
               {target.accountStatus !== 'DELETED' && <Button variant="danger" disabled={target.id === currentUser?.id || savingId === target.id} onClick={() => { setDeleteId(target.id); setDeleteReason(''); setDeleteError('') }} title={target.id === currentUser?.id ? 'You cannot delete your own account' : undefined}>Delete</Button>}
               {deleteId === target.id && <div className="admin-users__delete-form">
                 <p>Deleting anonymizes this user. Approved claims must be resolved first.</p>

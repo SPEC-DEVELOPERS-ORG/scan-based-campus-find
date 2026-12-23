@@ -17,8 +17,8 @@ function validate(values) {
   } else if (!isAllowedEmailDomain(values.universityEmail)) {
     errors.universityEmail = `Use your university email (${allowedDomainsText})`
   }
-  if (values.password.length < 8 || values.password.length > 72 || new TextEncoder().encode(values.password).length > 72) {
-    errors.password = 'Use 8 to 72 characters and no more than 72 UTF-8 bytes'
+  if (values.password.length < 15 || values.password.length > 72 || new TextEncoder().encode(values.password).length > 72) {
+    errors.password = 'Use 15 to 72 characters and no more than 72 UTF-8 bytes'
   }
   if (values.confirmPassword !== values.password) errors.confirmPassword = 'Passwords do not match'
   return errors
@@ -27,12 +27,14 @@ function validate(values) {
 function Register() {
   const { user, register } = useAuth()
   const location = useLocation()
+  const redirectTo = location.state?.from?.pathname || '/'
   const formRef = useRef(null)
   const [values, setValues] = useState({ displayName: '', universityEmail: '', password: '', confirmPassword: '' })
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [registeredEmail, setRegisteredEmail] = useState('')
+  const [registeredStatus, setRegisteredStatus] = useState('')
 
 
   useEffect(() => {
@@ -58,6 +60,7 @@ function Register() {
         password: values.password,
       })
       setRegisteredEmail(result.universityEmail)
+      setRegisteredStatus(result.accountStatus)
     } catch (error) {
       const { message: text, fields } = formatApiError(error)
       setFieldErrors(fields)
@@ -73,7 +76,7 @@ function Register() {
         <div className="auth-form">
           {message && <Alert type="error">{message}</Alert>}
           <Alert type="success" title="Account created">
-            We sent a verification link to <strong>{registeredEmail}</strong>. Open it to verify your address before logging in.
+            {registeredStatus === 'PENDING_VERIFICATION' ? <>We sent a verification link to <strong>{registeredEmail}</strong>. Open it to verify your address before logging in.</> : <>Your account is ready. You can log in now.</>}
           </Alert>
           <p><Link to="/login" state={{ from: location.state?.from }}>Go to login</Link></p>
         </div>
@@ -105,7 +108,7 @@ function Register() {
           name="password"
           type="password"
           autoComplete="new-password"
-          hint="Use 8 to 72 characters, up to 72 UTF-8 bytes."
+          hint="Use 15 to 72 characters, up to 72 UTF-8 bytes."
           value={values.password}
           onChange={onChange}
           error={fieldErrors.password}

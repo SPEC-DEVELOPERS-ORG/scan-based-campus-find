@@ -4,19 +4,19 @@ const jsonBody = (schema) => ({
   content: { 'application/json': { schema: { $ref: `#/components/schemas/${schema}` } } },
 });
 
-const response = (description = 'Successful response') => ({
+const response = (description = 'Successful response', schema = { $ref: '#/components/schemas/ApiResponse' }) => ({
   description,
-  content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiResponse' } } },
+  content: { 'application/json': { schema } },
 });
 
-const operation = (summary, tag, { auth = false, admin = false, body, params = [], query = [] } = {}) => ({
+const operation = (summary, tag, { auth = false, admin = false, body, params = [], query = [], noContent = false } = {}) => ({
   summary,
   tags: [tag],
   ...(auth || admin ? { security: [{ cookieAuth: [] }] } : {}),
   ...([...params, ...query].length ? { parameters: [...params, ...query] } : {}),
   ...(body ? { requestBody: jsonBody(body) } : {}),
   responses: {
-    200: response(),
+    ...(noContent ? { 204: { description: 'No content' } } : { 200: response() }),
     ...(body ? { 201: response('Created') } : {}),
     401: response('Sign in required'),
     403: response('Not allowed'),
@@ -50,7 +50,7 @@ export default {
     '/auth/verify-email': { post: operation('Verify an email link and perform risk review', 'Authentication', { body: 'TokenRequest' }) },
     '/auth/resend-verification': { post: operation('Resend a verification email without revealing account existence', 'Authentication', { body: 'ResendVerificationRequest' }) },
     '/auth/set-password': { post: operation('Set password from an admin invite link', 'Authentication', { body: 'SetPasswordRequest' }) },
-    '/auth/logout': { post: operation('Sign out and clear the session cookie', 'Authentication', { auth: true }) },
+    '/auth/logout': { post: operation('Sign out and clear the session cookie', 'Authentication', { auth: true, noContent: true }) },
     '/auth/mfa/setup': { post: operation('Begin authenticator MFA enrollment', 'Authentication', { auth: true }) },
     '/auth/mfa/enable': { post: operation('Confirm authenticator MFA enrollment', 'Authentication', { auth: true, body: 'MfaCodeRequest' }) },
     '/auth/mfa/disable': { post: operation('Disable MFA after password and code verification', 'Authentication', { auth: true, body: 'MfaDisableRequest' }) },
@@ -105,7 +105,7 @@ export default {
       get: operation('List my saved alerts', 'Alerts', { auth: true }),
       post: operation('Create a saved alert', 'Alerts', { auth: true, body: 'CreateAlertRequest' }),
     },
-    '/alerts/{id}': { delete: operation('Delete my saved alert', 'Alerts', { auth: true, params: [idParam] }) },
+    '/alerts/{id}': { delete: operation('Delete my saved alert', 'Alerts', { auth: true, params: [idParam], noContent: true }) },
     '/images/{key}': {
       get: {
         summary: 'View an image if its visibility allows access', tags: ['Images'],
@@ -139,6 +139,8 @@ export default {
       post: operation('Create a student and email a set-password link', 'Admin', { admin: true, body: 'AdminCreateUserRequest' }),
     },
     '/admin/users/{id}/status': { patch: operation('Suspend, reactivate, or approve a user', 'Admin', { admin: true, params: [idParam], body: 'UserStatusRequest' }) },
+    '/admin/users/{id}/reissue-invite': { post: operation('Reissue a student password setup invite', 'Admin', { admin: true, params: [idParam] }) },
+    '/admin/users/{id}/reset-mfa': { post: operation('Reset student MFA after identity verification', 'Admin', { admin: true, params: [idParam] }) },
     '/admin/users/{id}': { delete: operation('Soft-delete and anonymize a user', 'Admin', { admin: true, params: [idParam], body: 'DeleteUserRequest' }) },
     '/admin/claims': { get: operation('List and filter claims', 'Admin', { admin: true, query: [
       ...pageQuery,
@@ -153,12 +155,12 @@ export default {
   components: {
     securitySchemes: { cookieAuth: { type: 'apiKey', in: 'cookie', name: 'token', description: 'HttpOnly cookie set by /auth/login. Use the same backend origin so the browser sends it automatically.' } },
     schemas: {
-      ApiResponse: { type: 'object', properties: { data: { type: 'object', additionalProperties: true } } },
+      ApiResponse: { type: 'object', properties: { data: { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'array', items: {} }, { type: 'string' }, { type: 'boolean' }, { type: 'number' }] } } },
         RegisterRequest: { type: 'object', required: ['universityEmail', 'password'], properties: { universityEmail: { type: 'string', format: 'email' }, password: { type: 'string', minLength: 15, maxLength: 72 }, displayName: { type: 'string', maxLength: 50 } } },
         LoginRequest: { type: 'object', required: ['universityEmail', 'password'], properties: { universityEmail: { type: 'string', format: 'email' }, password: { type: 'string', maxLength: 72 }, mfaCode: { type: 'string', pattern: '^\\d{6}$' }, recoveryCode: { type: 'string', minLength: 10, maxLength: 64 } } },
         TokenRequest: { type: 'object', required: ['token'], properties: { token: { type: 'string', minLength: 43, maxLength: 43 } } },
         ResendVerificationRequest: { type: 'object', required: ['universityEmail'], properties: { universityEmail: { type: 'string', format: 'email' } } },
-        SetPasswordRequest: { type: 'object', required: ['token', 'password'], properties: { token: { type: 'string', minLength: 43, maxLength: 43 }, password: { type: 'string', minLength: 8, maxLength: 72 } } },
+        SetPasswordRequest: { type: 'object', required: ['token', 'password'], properties: { token: { type: 'string', minLength: 43, maxLength: 43 }, password: { type: 'string', minLength: 15, maxLength: 72 } } },
         AdminCreateUserRequest: { type: 'object', required: ['universityEmail', 'displayName'], properties: { universityEmail: { type: 'string', format: 'email' }, displayName: { type: 'string', minLength: 1, maxLength: 50 } } },
         DeleteUserRequest: { type: 'object', required: ['reason'], properties: { reason: { type: 'string', minLength: 3, maxLength: 300 } } },
         MfaCodeRequest: { type: 'object', required: ['code'], properties: { code: { type: 'string', pattern: '^\\d{6}$' } } },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
 import Pagination from '../components/Pagination.jsx'
@@ -17,18 +17,24 @@ function Approvals() {
   const [notice, setNotice] = useState('')
   const [savingId, setSavingId] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const generation = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++generation.current
     setLoading(true)
     setError('')
     try {
       const result = await usersApi.listUsers({ page, limit: PAGE_SIZE, status: 'PENDING_REVIEW' })
-      setUsers(result.data)
-      setTotal(result.meta.total)
+      if (requestId === generation.current) {
+        setTotal(result.meta.total)
+        const lastPage = Math.max(1, Math.ceil(result.meta.total / PAGE_SIZE))
+        if (page > lastPage) setPage(lastPage)
+        else setUsers(result.data)
+      }
     } catch (requestError) {
-      setError(requestError.message || 'Could not load approval requests.')
+      if (requestId === generation.current) setError(requestError.message || 'Could not load approval requests.')
     } finally {
-      setLoading(false)
+      if (requestId === generation.current) setLoading(false)
     }
   }, [page, refreshKey])
 
@@ -40,7 +46,7 @@ function Approvals() {
     setNotice('')
     try {
       await usersApi.updateStatus(target.id, 'ACTIVE')
-      setNotice(`Approved ${target.universityEmail}. An approval email was sent.`)
+      setNotice(`Approved ${target.universityEmail}.`)
       setRefreshKey((value) => value + 1)
     } catch (requestError) {
       setError(requestError.message || 'Could not approve this account.')

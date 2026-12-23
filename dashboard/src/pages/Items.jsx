@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Alert from '../components/Alert.jsx'
 import Pagination from '../components/Pagination.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -13,18 +13,19 @@ function Items() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const generation = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++generation.current
     setLoading(true)
     setError('')
     try {
       const result = await itemsApi.listUnlistedItems({ page, limit: PAGE_SIZE })
-      setItems(result.data)
-      setTotal(result.meta.total)
+      if (requestId === generation.current) { setItems(result.data); setTotal(result.meta.total) }
     } catch (requestError) {
-      setError(requestError.message || 'Could not load unlisted items.')
+      if (requestId === generation.current) setError(requestError.message || 'Could not load unlisted items.')
     } finally {
-      setLoading(false)
+      if (requestId === generation.current) setLoading(false)
     }
   }, [page])
 
