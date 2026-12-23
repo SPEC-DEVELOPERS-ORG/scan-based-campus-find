@@ -24,6 +24,14 @@ npm run dev
 
 You should see `MongoDB connected` and `Server running on port 5000`. Open http://localhost:5000/api/v1/health: it shows `{"data":{"status":"ok"}}`.
 
+### Email provider
+
+Email uses the console provider by default. For local SMTP testing, run `npm run email:ethereal` and copy its throwaway settings into `backend/.env`, then run `npm run email:test`. Ethereal shows a preview link in the backend terminal and never delivers real email. For an actual SMTP service, set its host, port, credentials and sender in `.env` and use `EMAIL_PROVIDER=smtp`.
+
+### Swagger API docs
+
+While running locally in development, open http://localhost:5000/api-docs to browse and try the API. Sign in using `POST /auth/login` in Swagger first; the backend sets an HttpOnly cookie used by protected endpoints. The interactive docs are disabled when `NODE_ENV=production`.
+
 ### Environment variables
 
 | Variable | Meaning | Example |
@@ -36,6 +44,7 @@ You should see `MongoDB connected` and `Server running on port 5000`. Open http:
 | `ALLOWED_EMAIL_DOMAINS` | University email domains that may register, comma-separated | `example.edu` |
 | `CLIENT_URL` | *(optional)* Address of the student website, used in email links. Default: the first `CORS_ORIGINS` item | `http://localhost:5173` |
 | `UPLOAD_DIR` | *(optional)* Folder for uploaded images. Default: `uploads` | `uploads` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | *(optional)* Leave all three empty for local storage, or populate all three to enable Cloudinary. Partial configuration is invalid. Keep the API secret only in the backend environment. | Cloudinary dashboard values |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Only for `npm run seed:admin` (first administrator) | `admin@example.edu` |
 
 ## 3. First administrator and sample data
@@ -110,4 +119,11 @@ All routes are under `/api/v1`. Full documentation with real examples is in [`do
 | `401 UNAUTHENTICATED` in the browser | The request is missing `credentials: "include"`, or you are not signed in |
 | `Origin not allowed by CORS` (403) | Same as the CORS error: check `CORS_ORIGINS` |
 | `npm test` stuck at the start | The test MongoDB is downloading (first run only), or set `TEST_MONGO_URI` as shown above |
-| `Too many attempts` (429) | The login rate limit (10 per 15 minutes). Wait, or restart the server in development |
+| `429 Too Many Requests` | Signed-in users have a 600-request limit per 15 minutes; visitors share 1,200 requests per IP. Login and registration allow 1,000 requests per IP and 10 attempts per email per 15 minutes. Limits use in-memory storage per backend process; use a shared store such as Redis when running multiple backend instances. |
+## Authentication and account review
+
+The request and response details for email verification, password setup, risk review, and admin user management are in [auth-admin.md](docs/api/auth-admin.md). Configure email and optional AI review with the variables in `.env.example`.
+
+## Production security setup
+
+See [Security operations](docs/SECURITY_OPERATIONS.md) for HTTPS, WAF/DDoS, MongoDB network restrictions, monitoring, backups, and recovery setup. Production requires a canonical `PUBLIC_API_URL`. New passwords require 15 characters.

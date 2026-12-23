@@ -1,2 +1,5 @@
 export { ApiError, formatApiError, request, requestPage } from './client.js'
 export * as authApi from './auth.js'
+export * as usersApi from './users.js'
+export * as claimsApi from './claims.js'
+export * as itemsApi from './items.js'

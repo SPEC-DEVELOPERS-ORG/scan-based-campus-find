@@ -6,6 +6,7 @@ import { skipFor, metaFor } from '../utils/pagination.js';
 import { assertTransition } from './claimTransitions.js';
 import { logAdminAction } from './auditService.js';
 import { loadClaim, reopenItemIfNoActiveClaims } from './claimService.js';
+import { withLifecycleGuard } from './lifecycleGuard.js';
 
 // WHO may review a claim. Today: administrators, but never their own claim.
 // The team has not decided this yet (ADR-10: finder, administrator or both), so the rule
@@ -36,7 +37,7 @@ async function loadReviewableClaim(admin, id) {
   return loaded;
 }
 
-export async function reviewClaim(admin, id, { decision, note }) {
+async function reviewClaimLocked(admin, id, { decision, note }) {
   const { claim } = await loadReviewableClaim(admin, id);
   const item = claim.itemReport;
   const now = new Date();
@@ -57,6 +58,13 @@ export async function reviewClaim(admin, id, { decision, note }) {
     reviewNote: note || undefined,
     decidedAt: now,
   });
+  await logAdminAction({
+    adminId: admin._id,
+    action: decision === 'APPROVED' ? 'CLAIM_APPROVED' : 'CLAIM_REJECTED',
+    targetType: 'Claim',
+    targetId: claim._id,
+    meta: { itemId: String(item._id), note: note || null },
+  });
   await claim.save();
 
   if (decision === 'APPROVED') {
@@ -75,15 +83,11 @@ export async function reviewClaim(admin, id, { decision, note }) {
     await reopenItemIfNoActiveClaims(item._id);
   }
 
-  await logAdminAction({
-    adminId: admin._id,
-    action: decision === 'APPROVED' ? 'CLAIM_APPROVED' : 'CLAIM_REJECTED',
-    targetType: 'Claim',
-    targetId: claim._id,
-    meta: { itemId: String(item._id), note: note || null },
-  });
-
   return loadClaim(claim._id);
+}
+
+export function reviewClaim(admin, id, input) {
+  return withLifecycleGuard(() => reviewClaimLocked(admin, id, input));
 }
 
 // Placeholder until the handover-code feature exists: the admin confirms the item was handed over.

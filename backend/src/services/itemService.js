@@ -51,3 +51,8 @@ export async function createItem(user, data) {
   item.location = location; // so the response can show the location name
   return { item, detail };
 }
+
+// System lifecycle helper used when an account is soft-deleted.
+export async function closeOpenReportsForDeletedUser(userId) {
+  return ItemReport.updateMany({ reporter: userId, status: 'OPEN' }, { $set: { status: 'CLOSED' } });
+}

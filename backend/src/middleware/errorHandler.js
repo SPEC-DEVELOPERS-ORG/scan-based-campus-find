@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import config from '../config/env.js';
 import { ApiError, notFound } from '../utils/ApiError.js';
+import { logSecurityEvent } from '../services/securityLogService.js';
 
 // Runs when no route matched the request.
 export function notFoundHandler(req, res, next) {
@@ -79,7 +80,12 @@ export function errorHandler(err, req, res, next) {
 
   // Log real server errors (not in tests, to keep test output clean)
   if (status >= 500 && !config.isTest) {
-    console.error(err);
+    logSecurityEvent('http.server_error', req, {
+      method: req.method,
+      route: req.path,
+      status,
+      errorType: err?.name || 'Error',
+    });
   }
 
   const body = { error: { code, message, details } };

@@ -12,7 +12,6 @@ async function loadUserFromCookie(req) {
   // Loaded from the database on EVERY request, so a suspended user is blocked immediately.
   return User.findById(userId);
 }
-
 // Use on routes that need a signed-in, ACTIVE user.
 export async function requireAuth(req, res, next) {
   try {

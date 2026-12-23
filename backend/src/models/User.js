@@ -2,17 +2,24 @@
 import mongoose from 'mongoose';
 
 export const ROLES = ['STUDENT', 'ADMIN'];
-export const ACCOUNT_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED'];
+export const ACCOUNT_STATUSES = ['PENDING', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'ACTIVE', 'SUSPENDED', 'DELETED'];
 
 const userSchema = new mongoose.Schema(
   {
     universityEmail: { type: String, required: true, unique: true, lowercase: true, trim: true },
     displayName: { type: String, trim: true, maxlength: 50 },
     // select: false = the hash is NOT loaded unless you ask: .select('+passwordHash')
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, required() { return this.accountStatus !== 'DELETED'; }, select: false },
+    passwordSet: { type: Boolean, default: true },
     role: { type: String, enum: ROLES, default: 'STUDENT' },
-    // Stays ACTIVE for now. Email verification will be added later (still an open team decision).
+    // Verification, review, suspension and deletion are explicit lifecycle states.
     accountStatus: { type: String, enum: ACCOUNT_STATUSES, default: 'ACTIVE' },
+    emailVerified: { type: Boolean, default: false },
+    verifiedAt: { type: Date, default: null },
+    verificationTokenHash: { type: String, select: false },
+    verificationTokenExpiresAt: { type: Date, select: false },
+    verificationPurpose: { type: String, enum: ['VERIFY_EMAIL', 'SET_PASSWORD'], select: false },
+    registrationIpHash: { type: String, select: false, index: true },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );
@@ -25,6 +32,9 @@ export function toSafeUser(user) {
     displayName: user.displayName ?? null,
     role: user.role,
     accountStatus: user.accountStatus,
+    emailVerified: Boolean(user.emailVerified),
+    verifiedAt: user.verifiedAt ?? null,
+    passwordSet: user.passwordSet !== false,
     createdAt: user.createdAt,
   };
 }

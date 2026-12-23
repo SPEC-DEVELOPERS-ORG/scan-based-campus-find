@@ -81,7 +81,7 @@ export async function notifyMatches(item) {
     [...recipients.values()].map((to) => sendEmail({ to, subject, text }))
   );
 
-  const failed = results.filter((r) => r.status === 'rejected');
+  const failed = results.filter((r) => r.status === 'rejected' || r.value === false);
   if (failed.length > 0 && !config.isTest) {
     console.error(`${failed.length} alert email(s) failed:`, failed.map((r) => r.reason?.message));
   }

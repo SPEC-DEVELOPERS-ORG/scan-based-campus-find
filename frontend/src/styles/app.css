@@ -234,6 +234,10 @@
   margin-bottom: var(--space-6);
 }
 
+.auth-page > .alert,
+.auth-form > .alert { margin-bottom: var(--space-4); }
+.auth-page > .btn { text-decoration: none; }
+
 /* Navbar account area */
 .user-actions {
   display: flex;

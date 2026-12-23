@@ -15,6 +15,8 @@ import MyItemsPage from './pages/MyItemsPage.jsx'
 import MyClaimsPage from './pages/MyClaimsPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import QrLinks from './pages/QrLinks.jsx'
+import VerifyEmail from './pages/VerifyEmail.jsx'
+import SetPassword from './pages/SetPassword.jsx'
 import Spinner from './components/Spinner.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
 
@@ -30,6 +32,8 @@ function App() {
         <Route path="items/:id" element={<ItemDetail />} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="set-password" element={<SetPassword />} />
         <Route element={<ProtectedRoute />}>
           <Route path="report/found" element={<ReportFound />} />
           <Route path="report/lost" element={<ReportLost />} />

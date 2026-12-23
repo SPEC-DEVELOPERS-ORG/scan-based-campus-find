@@ -2,9 +2,10 @@
 // There are NO update or delete functions on purpose: the log is append-only.
 import AdminAuditLog from '../models/AdminAuditLog.js';
 
-export async function logAdminAction({ adminId, action, targetType, targetId, meta = {} }) {
+export async function logAdminAction({ adminId, actorType = adminId ? 'ADMIN' : 'SYSTEM', action, targetType, targetId, meta = {} }) {
   return AdminAuditLog.create({
-    admin: adminId,
+    ...(adminId ? { admin: adminId } : {}),
+    actorType,
     action,
     targetType,
     targetId: String(targetId),

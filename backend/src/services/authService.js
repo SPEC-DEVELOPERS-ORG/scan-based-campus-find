@@ -4,6 +4,10 @@ import jwt from 'jsonwebtoken';
 import config from '../config/env.js';
 import User from '../models/User.js';
 import { conflict, unauthenticated, forbidden } from '../utils/ApiError.js';
+import { logSecurityEvent } from './securityLogService.js';
+import { sendEmail, verificationEmail } from './emailService.js';
+import { setVerificationToken } from './verificationTokenService.js';
+import { registrationIpHash } from './accountRiskService.js';
 
 export const COOKIE_NAME = 'token';
 
@@ -11,23 +15,62 @@ export const COOKIE_NAME = 'token';
 // so "unknown email" and "wrong password" take the same time (no timing leak).
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', config.bcryptRounds);
 
-export async function registerUser({ universityEmail, password, displayName }) {
+export function isEmailVerificationRequired() {
+  const override = process.env.EMAIL_VERIFICATION_REQUIRED;
+  return override === undefined ? config.emailVerificationRequired : override.trim().toLowerCase() !== 'false';
+}
+
+async function safelySendEmail(message, req, userId) {
+  try {
+    await sendEmail(message);
+  } catch {
+    logSecurityEvent('email.delivery_failed', req, { userId: String(userId) });
+  }
+}
+
+export async function registerUser({ universityEmail, password, displayName }, req) {
   const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
   try {
-    // role and accountStatus are NOT set here: the model defaults are used (STUDENT, ACTIVE).
-    return await User.create({ universityEmail, passwordHash, displayName });
+    const emailVerificationRequired = isEmailVerificationRequired();
+    const verifiedAt = emailVerificationRequired ? null : new Date();
+    const user = new User({
+      universityEmail,
+      passwordHash,
+      displayName,
+      accountStatus: emailVerificationRequired ? 'PENDING_VERIFICATION' : 'ACTIVE',
+      emailVerified: !emailVerificationRequired,
+      verifiedAt,
+      registrationIpHash: registrationIpHash(req?.ip),
+    });
+    if (emailVerificationRequired) {
+      const token = setVerificationToken(user, 'VERIFY_EMAIL');
+      await user.save();
+      const link = `${config.frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
+      await safelySendEmail({ to: user.universityEmail, ...verificationEmail(link) }, req, user._id);
+      return user;
+    }
+    await user.save();
+    return user;
   } catch (err) {
     if (err.code === 11000) throw conflict('This email is already registered');
     throw err;
   }
 }
 
-export async function loginUser({ universityEmail, password }) {
+export async function loginUser({ universityEmail, password }, req) {
   const user = await User.findOne({ universityEmail }).select('+passwordHash');
-  const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+  const eligible = user && user.accountStatus !== 'DELETED' && user.passwordHash;
+  const ok = await bcrypt.compare(password, eligible ? user.passwordHash : DUMMY_HASH);
   // One generic message for both cases (never say which part was wrong).
-  if (!user || !ok) throw unauthenticated('Invalid email or password');
+  if (!eligible || !ok) {
+    logSecurityEvent('auth.login.failed', req, { reason: 'credentials' });
+    throw unauthenticated('Invalid email or password');
+  }
+  if (user.accountStatus === 'PENDING_VERIFICATION') throw forbidden('Verify your email first. Check your university inbox.');
+  if (user.accountStatus === 'PENDING_REVIEW') throw forbidden('Your account is waiting for review.');
   if (user.accountStatus === 'SUSPENDED') throw forbidden('This account is suspended');
+  if (user.accountStatus !== 'ACTIVE') throw forbidden('This account is not active');
+
   return user;
 }
 

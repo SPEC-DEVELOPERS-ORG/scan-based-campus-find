@@ -36,13 +36,12 @@ export function AuthProvider({ children }) {
     return signedIn
   }, [])
 
-  // Creates the account, then signs the new student in.
+  // Registration requires email verification first; do not try to sign in here.
   const register = useCallback(
     async ({ displayName, universityEmail, password }) => {
-      await authApi.register({ displayName, universityEmail, password })
-      return login(universityEmail, password)
+      return authApi.register({ displayName, universityEmail, password })
     },
-    [login],
+    [],
   )
 
   const logout = useCallback(async () => {
@@ -53,9 +52,11 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  const updateUser = useCallback((changes) => setUser((current) => current ? { ...current, ...changes } : current), [])
+
   const value = useMemo(
-    () => ({ user, loading, suspended, login, register, logout, refresh }),
-    [user, loading, suspended, login, register, logout, refresh],
+    () => ({ user, loading, suspended, login, register, logout, refresh, updateUser }),
+    [user, loading, suspended, login, register, logout, refresh, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

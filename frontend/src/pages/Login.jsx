@@ -13,6 +13,7 @@ function Login() {
   const location = useLocation()
   const formRef = useRef(null)
   const [values, setValues] = useState({ universityEmail: '', password: '' })
+  const [accountState, setAccountState] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -35,13 +36,30 @@ function Login() {
     if (!values.password) errors.password = 'Enter your password'
     setFieldErrors(errors)
     setMessage('')
+    setAccountState('')
     if (Object.keys(errors).length) return
 
     setSubmitting(true)
     try {
-      await login(values.universityEmail.trim(), values.password)
+      const signedInUser = await login(values.universityEmail.trim(), values.password)
+      if (signedInUser.role === 'ADMIN') {
+        window.location.assign(`${import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174'}/claims`)
+        return
+      }
       navigate(redirectTo, { replace: true })
     } catch (error) {
+      if (error.status === 403 && error.message === 'Verify your email first. Check your university inbox.') {
+        setAccountState('verification')
+        setMessage('')
+        setSubmitting(false)
+        return
+      }
+      if (error.status === 403 && error.message === 'Your account is waiting for review.') {
+        setAccountState('review')
+        setMessage('')
+        setSubmitting(false)
+        return
+      }
       const { message: text, fields } = formatApiError(error)
       setFieldErrors(fields)
       setMessage(Object.keys(fields).length ? '' : text)
@@ -53,6 +71,10 @@ function Login() {
     <section className="auth-page">
       <h1 className="page-title">Log in</h1>
       {message && <Alert type="error">{message}</Alert>}
+      {accountState === 'verification' && <div className="auth-form">
+        <Alert type="info" title="Verify your email">Check your university inbox for the verification link before signing in.</Alert>
+      </div>}
+      {accountState === 'review' && <Alert type="info" title="Waiting for review">Your email is verified. An administrator must approve your account before you can sign in.</Alert>}
       <form ref={formRef} onSubmit={onSubmit} noValidate className="auth-form">
         <TextInput
           label="University email"

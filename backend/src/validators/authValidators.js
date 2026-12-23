@@ -9,20 +9,29 @@ const emailField = z
   .toLowerCase()
   .pipe(z.email('Enter a valid email address'));
 
+const passwordByteLimit = (password) => Buffer.byteLength(password, 'utf8') <= 72;
+
 export const registerSchema = z.object({
   universityEmail: emailField.refine(
     (email) => config.allowedEmailDomains.includes(email.split('@')[1]),
     { error: `Use your university email (${config.allowedEmailDomains.join(', ')})` }
   ),
-  // bcrypt only uses the first 72 bytes, so we limit the length to 72
   password: z
     .string({ error: 'Password is required' })
-    .min(8, 'Password must be at least 8 characters')
-    .max(72, 'Password must be at most 72 characters'),
+    .min(15, 'Password must be at least 15 characters')
+    .max(72, 'Password must be at most 72 characters')
+    .refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
   displayName: z.string().trim().max(50, 'Display name must be at most 50 characters').optional(),
 });
 
 export const loginSchema = z.object({
   universityEmail: emailField,
   password: z.string({ error: 'Password is required' }).min(1, 'Password is required').max(72),
+});
+
+export const verifyEmailSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Enter a valid verification token') });
+export const resendVerificationSchema = z.object({ universityEmail: emailField });
+export const setPasswordSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Enter a valid password setup token'),
+  password: z.string().min(15, 'Use at least 15 characters').max(72).refine(passwordByteLimit, 'Password must be at most 72 UTF-8 bytes'),
 });
