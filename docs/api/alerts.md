@@ -103,4 +103,4 @@ Response `204`. Someone else's alert returns `404`.
 
 ## Email provider
 
-Emails go through one function (`src/services/emailService.js`). In development they are printed in the terminal; in production the provider must be configured first (open decision ADR-11).
+Emails use `EMAIL_PROVIDER=console` by default. For SMTP, set `EMAIL_PROVIDER=smtp` and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, and `EMAIL_FROM` in `backend/.env`. For development, create throwaway Ethereal credentials with `npm run email:ethereal`, then test with `npm run email:test`; Ethereal previews messages but never delivers real email.

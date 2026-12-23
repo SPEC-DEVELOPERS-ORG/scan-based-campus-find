@@ -29,20 +29,19 @@ export function AuthProvider({ children }) {
     refresh()
   }, [refresh])
 
-  const login = useCallback(async (universityEmail, password) => {
-    const signedIn = await authApi.login({ universityEmail, password })
+  const login = useCallback(async (universityEmail, password, secondFactor = {}) => {
+    const signedIn = await authApi.login({ universityEmail, password, ...secondFactor })
     setUser(signedIn)
     setSuspended(false)
     return signedIn
   }, [])
 
-  // Creates the account, then signs the new student in.
+  // Registration requires email verification first; do not try to sign in here.
   const register = useCallback(
     async ({ displayName, universityEmail, password }) => {
-      await authApi.register({ displayName, universityEmail, password })
-      return login(universityEmail, password)
+      return authApi.register({ displayName, universityEmail, password })
     },
-    [login],
+    [],
   )
 
   const logout = useCallback(async () => {

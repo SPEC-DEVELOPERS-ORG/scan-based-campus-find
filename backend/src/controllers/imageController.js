@@ -4,6 +4,7 @@ import { toItemResponse } from '../services/itemSerializer.js';
 import { getOwnedItem } from '../services/itemQueryService.js';
 import { addImages, findViewableImage } from '../services/imageService.js';
 import * as storage from '../services/storageService.js';
+import { Readable } from 'node:stream';
 
 // Runs BEFORE the upload is read: stops strangers early (404 or 403).
 export const loadOwnedItem = asyncHandler(async (req, res, next) => {
@@ -21,7 +22,11 @@ export const showImage = asyncHandler(async (req, res, next) => {
 
   res.set('Content-Type', image.contentType);
   res.set('Cache-Control', isPublic ? 'public, max-age=3600' : 'private, no-store');
-  const file = storage.stream(req.params.key);
-  file.on('error', next);
-  file.pipe(res);
+  const file = await storage.stream(req.params.key);
+  if (file instanceof Readable) {
+    file.on('error', next);
+    file.pipe(res);
+  } else {
+    Readable.fromWeb(file).on('error', next).pipe(res);
+  }
 });

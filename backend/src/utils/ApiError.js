@@ -17,6 +17,12 @@ export const badRequest = (message = 'Bad request', details) =>
 export const unauthenticated = (message = 'You are not signed in', details) =>
   new ApiError(401, 'UNAUTHENTICATED', message, details);
 
+export const mfaRequired = () =>
+  new ApiError(401, 'MFA_REQUIRED', 'Enter your authenticator code or a recovery code');
+
+export const mfaInvalid = () =>
+  new ApiError(401, 'MFA_INVALID', 'The authenticator or recovery code is invalid');
+
 export const forbidden = (message = 'You are not allowed to do this', details) =>
   new ApiError(403, 'FORBIDDEN', message, details);
 

@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 
 const auditSchema = new mongoose.Schema(
   {
-    admin: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    admin: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
+    actorType: { type: String, enum: ['ADMIN', 'SYSTEM'], default: 'ADMIN' },
     action: { type: String, required: true, index: true }, // e.g. "USER_STATUS_CHANGED"
     targetType: { type: String, required: true }, // e.g. "User", "Claim"
     targetId: { type: String, required: true },

@@ -2,11 +2,14 @@
 import { Router } from 'express';
 import { validate } from '../middleware/validate.js';
 import { validateObjectId } from '../utils/objectId.js';
-import { updateUserStatusSchema } from '../validators/adminValidators.js';
-import { updateUserStatus } from '../controllers/adminUserController.js';
+import { updateUserStatusSchema, adminCreateUserSchema, adminUsersQuerySchema, deleteUserSchema } from '../validators/adminValidators.js';
+import { listUsers, createUser, updateUserStatus, deleteUser } from '../controllers/adminUserController.js';
 
 const router = Router();
 
+router.get('/users', validate(adminUsersQuerySchema, 'query'), listUsers);
+router.post('/users', validate(adminCreateUserSchema), createUser);
 router.patch('/users/:id/status', validateObjectId('id'), validate(updateUserStatusSchema), updateUserStatus);
+router.delete('/users/:id', validateObjectId('id'), validate(deleteUserSchema), deleteUser);
 
 export default router;

@@ -1,26 +1,29 @@
 // Dashboard shell. From 900px the sidebar is always visible; below that it becomes a top bar with a menu button.
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 
 const links = [
   { to: '/claims', label: 'Claims' },
   { to: '/locations', label: 'Locations' },
   { to: '/items', label: 'Items' },
+  { to: '/approvals', label: 'Account approvals' },
   { to: '/users', label: 'Users' },
 ]
 
 function Layout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   // The menu is open only for the page it was opened on, so it closes after navigating.
   const [openPath, setOpenPath] = useState(null)
   const open = openPath === pathname
 
   const onLogout = async () => {
-    await logout()
-    navigate('/login')
+    try {
+      await logout()
+    } finally {
+      window.location.assign(`${import.meta.env.VITE_CLIENT_URL || 'http://localhost:5173'}/`)
+    }
   }
 
   return (
@@ -48,9 +51,9 @@ function Layout() {
           <ul className="sidebar__links">
             {links.map((link) => (
               <li key={link.to}>
-                <NavLink to={link.to} className="sidebar__link">
+                {link.external ? <a href={link.to} className="sidebar__link">{link.label}</a> : <NavLink to={link.to} className="sidebar__link">
                   {link.label}
-                </NavLink>
+                </NavLink>}
               </li>
             ))}
           </ul>

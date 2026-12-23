@@ -26,14 +26,16 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
+    } catch {
+      // Always clear dashboard state; the backend cookie is cleared when the API is reachable.
     } finally {
       setUser(null)
     }
   }, [])
 
   // Logs in, loads the user, and refuses anyone who is not an administrator.
-  const login = useCallback(async (universityEmail, password) => {
-    await authApi.login({ universityEmail, password })
+  const login = useCallback(async (universityEmail, password, secondFactor = {}) => {
+    await authApi.login({ universityEmail, password, ...secondFactor })
     const current = await authApi.me()
     if (current.role !== 'ADMIN') {
       await authApi.logout().catch(() => {})

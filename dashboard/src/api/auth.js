@@ -1,6 +1,6 @@
 import { request } from './client.js'
 
-export const login = ({ universityEmail, password }) => request('POST', '/auth/login', { body: { universityEmail, password } })
+export const login = ({ universityEmail, password, mfaCode, recoveryCode }) => request('POST', '/auth/login', { body: { universityEmail, password, mfaCode, recoveryCode } })
 
 export const logout = () => request('POST', '/auth/logout')
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
 import TextInput from '../components/TextInput.jsx'
 import { formatApiError } from '../api'
+import { authApi } from '../api'
 import { useAuth } from '../context/useAuth.js'
 import { allowedDomainsText, isAllowedEmailDomain } from '../utils/emailDomain.js'
 import { focusFirstError } from '../utils/focusFirstError.js'
@@ -16,8 +17,8 @@ function validate(values) {
   } else if (!isAllowedEmailDomain(values.universityEmail)) {
     errors.universityEmail = `Use your university email (${allowedDomainsText})`
   }
-  if (values.password.length < 8 || values.password.length > 72) {
-    errors.password = 'Password must be 8 to 72 characters'
+  if (values.password.length < 8 || values.password.length > 72 || new TextEncoder().encode(values.password).length > 72) {
+    errors.password = 'Use 8 to 72 characters and no more than 72 UTF-8 bytes'
   }
   if (values.confirmPassword !== values.password) errors.confirmPassword = 'Passwords do not match'
   return errors
@@ -25,15 +26,14 @@ function validate(values) {
 
 function Register() {
   const { user, register } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
   const formRef = useRef(null)
   const [values, setValues] = useState({ displayName: '', universityEmail: '', password: '', confirmPassword: '' })
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState('')
 
-  const redirectTo = location.state?.from?.pathname || '/'
 
   useEffect(() => {
     focusFirstError(formRef.current)
@@ -52,12 +52,12 @@ function Register() {
 
     setSubmitting(true)
     try {
-      await register({
+      const result = await register({
         displayName: values.displayName.trim() || undefined,
         universityEmail: values.universityEmail.trim(),
         password: values.password,
       })
-      navigate(redirectTo, { replace: true })
+      setRegisteredEmail(result.universityEmail)
     } catch (error) {
       const { message: text, fields } = formatApiError(error)
       setFieldErrors(fields)
@@ -69,6 +69,15 @@ function Register() {
   return (
     <section className="auth-page">
       <h1 className="page-title">Create an account</h1>
+      {registeredEmail ? (
+        <div className="auth-form">
+          {message && <Alert type="error">{message}</Alert>}
+          <Alert type="success" title="Account created">
+            We sent a verification link to <strong>{registeredEmail}</strong>. Open it to verify your address before logging in.
+          </Alert>
+          <p><Link to="/login" state={{ from: location.state?.from }}>Go to login</Link></p>
+        </div>
+      ) : <>
       {message && <Alert type="error">{message}</Alert>}
       <form ref={formRef} onSubmit={onSubmit} noValidate className="auth-form">
         <TextInput
@@ -96,7 +105,7 @@ function Register() {
           name="password"
           type="password"
           autoComplete="new-password"
-          hint="8 to 72 characters."
+          hint="Use 8 to 72 characters, up to 72 UTF-8 bytes."
           value={values.password}
           onChange={onChange}
           error={fieldErrors.password}
@@ -119,6 +128,7 @@ function Register() {
       <p>
         Already have an account? <Link to="/login">Log in</Link>
       </p>
+      </>}
     </section>
   )
 }

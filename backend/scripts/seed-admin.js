@@ -13,8 +13,8 @@ async function main() {
     console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env first.');
     process.exit(1);
   }
-  if (password.length < 8 || password.length > 72) {
-    console.error('ADMIN_PASSWORD must be between 8 and 72 characters.');
+  if (password.length < 15 || password.length > 72 || Buffer.byteLength(password, 'utf8') > 72) {
+    console.error('ADMIN_PASSWORD must be 15 to 72 characters and no more than 72 UTF-8 bytes.');
     process.exit(1);
   }
 

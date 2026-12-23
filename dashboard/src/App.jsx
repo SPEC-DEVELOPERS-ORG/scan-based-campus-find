@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import AdminRoute from './routes/AdminRoute.jsx'
+import Approvals from './pages/Approvals.jsx'
 import Claims from './pages/Claims.jsx'
 import Items from './pages/Items.jsx'
 import Locations from './pages/Locations.jsx'
@@ -18,6 +19,7 @@ function App() {
           <Route path="claims" element={<Claims />} />
           <Route path="locations" element={<Locations />} />
           <Route path="items" element={<Items />} />
+          <Route path="approvals" element={<Approvals />} />
           <Route path="users" element={<Users />} />
           <Route path="*" element={<NotFound />} />
         </Route>

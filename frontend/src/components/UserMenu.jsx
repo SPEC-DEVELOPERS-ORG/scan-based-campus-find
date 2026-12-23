@@ -25,7 +25,7 @@ function UserMenu() {
 
   const onLogout = async () => {
     await logout()
-    navigate('/')
+    navigate('/', { replace: true })
   }
 
   // key={pathname}: the dropdown closes by itself after the user goes to another page.
@@ -33,6 +33,13 @@ function UserMenu() {
     <details className="user-menu" key={pathname}>
       <summary className="user-menu__summary">{user.displayName || user.universityEmail}</summary>
       <ul className="user-menu__panel">
+        {user.role === 'ADMIN' && (
+          <li>
+            <a href={`${import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174'}/approvals`} className="navbar__link">
+              Admin account approvals
+            </a>
+          </li>
+        )}
         <li>
           <Link to="/my/items" className="navbar__link">
             My items

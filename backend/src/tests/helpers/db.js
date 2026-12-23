@@ -27,7 +27,7 @@ export async function clearDb() {
   await Promise.all(collections.map((c) => c.deleteMany({})));
 }
 
-export const PASSWORD = 'Password123';
+export const PASSWORD = 'CampusFindTestPassphrase2026';
 
 // Creates a user directly in the database (fast; no HTTP).
 export async function createUser({
@@ -35,10 +35,11 @@ export async function createUser({
   password = PASSWORD,
   role = 'STUDENT',
   accountStatus = 'ACTIVE',
+  emailVerified = accountStatus === 'ACTIVE',
   displayName,
 } = {}) {
   const passwordHash = await bcrypt.hash(password, 4);
-  return User.create({ universityEmail: email, passwordHash, role, accountStatus, displayName });
+  return User.create({ universityEmail: email, passwordHash, role, accountStatus, emailVerified, verifiedAt: emailVerified ? new Date() : null, displayName });
 }
 
 // Returns a supertest "agent" that is already logged in (keeps the cookie).
