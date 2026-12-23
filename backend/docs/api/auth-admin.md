@@ -1,6 +1,6 @@
 # Authentication and admin user API
 
-All endpoints use `/api/v1`. JSON errors follow `{ "error": { "code", "message", "details": [] } }`; successful responses use `{ "data": ... }`. Admin routes require a signed-in user with the ADMIN role. Administrators who enroll MFA must provide a second factor at login.
+All endpoints use `/api/v1`. JSON errors follow `{ "error": { "code", "message", "details": [] } }`; successful responses use `{ "data": ... }`. Admin routes require a signed-in user with the ADMIN role.
 
 ## Account states
 
@@ -19,19 +19,19 @@ Example request:
 Example response (`201`):
 
 ```json
-{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"PENDING_VERIFICATION","emailVerified":false,"verifiedAt":null,"mfaEnabled":false,"createdAt":"2026-12-19T12:00:00.000Z"},"message":"Registration successful"}
+{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"PENDING_VERIFICATION","emailVerified":false,"verifiedAt":null,"createdAt":"2026-12-19T12:00:00.000Z"},"message":"Registration successful"}
 ```
 
 `EMAIL_VERIFICATION_REQUIRED=false` creates an ACTIVE, email-verified account directly. Errors include `422 VALIDATION_ERROR` and `409 CONFLICT` for a duplicate email.
 
 ## `POST /auth/login`
 
-Body: `{ "universityEmail": "...", "password": "..." }`. Success sets the HttpOnly session cookie. `PENDING_VERIFICATION` returns `403 FORBIDDEN` with `Verify your email first. Check your university inbox.`; `PENDING_REVIEW` returns `403 FORBIDDEN` with `Your account is waiting for review.`; suspended accounts retain their existing 403 response. Unknown emails, wrong passwords, and deleted accounts share the same generic 401 response. Administrators do not need an MFA code to sign in.
+Body: `{ "universityEmail": "...", "password": "..." }`. Success sets the HttpOnly session cookie. `PENDING_VERIFICATION` returns `403 FORBIDDEN` with `Verify your email first. Check your university inbox.`; `PENDING_REVIEW` returns `403 FORBIDDEN` with `Your account is waiting for review.`; suspended accounts retain their existing 403 response. Unknown emails, wrong passwords, and deleted accounts share the same generic 401 response. Sign-in uses the email and password only.
 
 Example successful response (`200`):
 
 ```json
-{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","mfaEnabled":false,"createdAt":"2026-12-19T11:00:00.000Z"}}
+{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","createdAt":"2026-12-19T11:00:00.000Z"}}
 ```
 
 ## `POST /auth/verify-email`
@@ -54,7 +54,7 @@ Malformed address: `422 VALIDATION_ERROR`. Rate limit: `429 TOO_MANY_REQUESTS`.
 
 Body: `{ "token": "<43-character invite token>", "password": "new-password" }`. Password is 8–72 characters and at most 72 UTF-8 bytes. A single-use, unexpired `SET_PASSWORD` token is required. The endpoint returns the safe user shape and never returns the token.
 
-Example (`200`): `{"data":{"id":"65f000000000000000000002","universityEmail":"new@example.edu","displayName":"New Student","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","mfaEnabled":false,"createdAt":"2026-12-19T12:00:00.000Z"}}`.
+Example (`200`): `{"data":{"id":"65f000000000000000000002","universityEmail":"new@example.edu","displayName":"New Student","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","createdAt":"2026-12-19T12:00:00.000Z"}}`.
 
 Invalid, expired, reused, or wrong-purpose token: `400 BAD_REQUEST`; invalid input: `422 VALIDATION_ERROR`.
 
@@ -62,7 +62,7 @@ Invalid, expired, reused, or wrong-purpose token: `400 BAD_REQUEST`; invalid inp
 
 ADMIN session required. Optional query: `q` (literal substring of email or display name), `status`, `role`, `page` (default 1), and `limit` (default 20, max 50). Results are newest first and use the safe user shape plus `emailVerified` and `verifiedAt`; response metadata is `{page,limit,total}`. Filter the manual review queue with `?status=PENDING_REVIEW`.
 
-Example (`200`): `{"data":[{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"PENDING_REVIEW","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","mfaEnabled":false,"createdAt":"2026-12-19T11:00:00.000Z"}],"meta":{"page":1,"limit":20,"total":1}}`.
+Example (`200`): `{"data":[{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"PENDING_REVIEW","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","createdAt":"2026-12-19T11:00:00.000Z"}],"meta":{"page":1,"limit":20,"total":1}}`.
 
 Invalid filters or pagination return `422 VALIDATION_ERROR`; non-admin callers receive 403 and unauthenticated callers 401.
 
@@ -70,23 +70,19 @@ Invalid filters or pagination return `422 VALIDATION_ERROR`; non-admin callers r
 
 ADMIN session required. Body: `{ "universityEmail": "...", "displayName": "..." }`. The university domain must be allowed. Creates a STUDENT with an unusable random password, marks the email verified, and sends a 24-hour `SET_PASSWORD` link. The request cannot set a role or password. Duplicate email: `409 CONFLICT`; invalid input: `422 VALIDATION_ERROR`.
 
-Example (`201`): `{"data":{"id":"65f000000000000000000002","universityEmail":"new@example.edu","displayName":"New Student","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","mfaEnabled":false,"createdAt":"2026-12-19T12:00:00.000Z"}}`.
+Example (`201`): `{"data":{"id":"65f000000000000000000002","universityEmail":"new@example.edu","displayName":"New Student","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","createdAt":"2026-12-19T12:00:00.000Z"}}`.
 
 ## `PATCH /admin/users/:id/status`
 
 ADMIN session required. Existing body `{ "accountStatus": "ACTIVE" | "SUSPENDED" }` remains. This also approves a `PENDING_REVIEW` account when set to ACTIVE and emails an approval notice. Admins cannot change their own status (`409 CONFLICT`). Invalid id/body returns 422; unknown or deleted user returns 404.
 
-Example (`200`): `{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","mfaEnabled":false,"createdAt":"2026-12-19T11:00:00.000Z"}}`.
+Example (`200`): `{"data":{"id":"65f000000000000000000001","universityEmail":"student@example.edu","displayName":"Student One","role":"STUDENT","accountStatus":"ACTIVE","emailVerified":true,"verifiedAt":"2026-12-19T12:00:00.000Z","createdAt":"2026-12-19T11:00:00.000Z"}}`.
 
 ## `DELETE /admin/users/:id`
 
 ADMIN session required. Body: `{ "reason": "required explanation" }`, reason 3–300 characters. Soft-deletes and anonymizes the account, frees its email for re-registration, closes its OPEN reports, withdraws its submitted/under-review claims through the claim transition, and preserves claims/items/audit history. Refuses self-deletion, deleting the last ACTIVE admin, or deletion while an approved claim is unresolved (`409 CONFLICT`). Invalid id/body returns 422; unknown/already-deleted user returns 404.
 
 Example (`200`): `{"data":{"id":"65f000000000000000000001","accountStatus":"DELETED"}}`.
-
-## `POST /admin/users/:id/reset-mfa`
-
-ADMIN session required. Clears MFA enrollment for a non-deleted student account after the administrator verifies the student's identity out of band. The student can then sign in and enroll a new authenticator. This action is recorded in the admin audit log.
 
 ## Environment
 

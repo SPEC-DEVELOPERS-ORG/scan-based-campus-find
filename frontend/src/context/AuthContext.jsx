@@ -29,8 +29,8 @@ export function AuthProvider({ children }) {
     refresh()
   }, [refresh])
 
-  const login = useCallback(async (universityEmail, password, secondFactor = {}) => {
-    const signedIn = await authApi.login({ universityEmail, password, ...secondFactor })
+  const login = useCallback(async (universityEmail, password) => {
+    const signedIn = await authApi.login({ universityEmail, password })
     setUser(signedIn)
     setSuspended(false)
     return signedIn

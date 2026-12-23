@@ -20,12 +20,6 @@ const userSchema = new mongoose.Schema(
     verificationTokenExpiresAt: { type: Date, select: false },
     verificationPurpose: { type: String, enum: ['VERIFY_EMAIL', 'SET_PASSWORD'], select: false },
     registrationIpHash: { type: String, select: false, index: true },
-    mfaEnabled: { type: Boolean, default: false },
-    mfaLastAcceptedTimeStep: { type: Number, select: false },
-    mfaSecretEncrypted: { type: String, select: false },
-    mfaPendingSecretEncrypted: { type: String, select: false },
-    mfaPendingExpiresAt: { type: Date, select: false },
-    mfaRecoveryCodeHashes: { type: [String], default: [], select: false },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );
@@ -40,7 +34,6 @@ export function toSafeUser(user) {
     accountStatus: user.accountStatus,
     emailVerified: Boolean(user.emailVerified),
     verifiedAt: user.verifiedAt ?? null,
-    mfaEnabled: Boolean(user.mfaEnabled),
     passwordSet: user.passwordSet !== false,
     createdAt: user.createdAt,
   };

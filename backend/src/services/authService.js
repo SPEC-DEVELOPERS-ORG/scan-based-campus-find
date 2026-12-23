@@ -3,8 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import config from '../config/env.js';
 import User from '../models/User.js';
-import { conflict, unauthenticated, forbidden, mfaInvalid, mfaRequired } from '../utils/ApiError.js';
-import { decryptSecret, recoveryHashMatches, consumeTotp } from './mfaService.js';
+import { conflict, unauthenticated, forbidden } from '../utils/ApiError.js';
 import { logSecurityEvent } from './securityLogService.js';
 import { sendEmail, verificationEmail } from './emailService.js';
 import { setVerificationToken } from './verificationTokenService.js';
@@ -58,8 +57,8 @@ export async function registerUser({ universityEmail, password, displayName }, r
   }
 }
 
-export async function loginUser({ universityEmail, password, mfaCode, recoveryCode }, req) {
-  const user = await User.findOne({ universityEmail }).select('+passwordHash +mfaSecretEncrypted +mfaRecoveryCodeHashes +mfaLastAcceptedTimeStep');
+export async function loginUser({ universityEmail, password }, req) {
+  const user = await User.findOne({ universityEmail }).select('+passwordHash');
   const eligible = user && user.accountStatus !== 'DELETED' && user.passwordHash;
   const ok = await bcrypt.compare(password, eligible ? user.passwordHash : DUMMY_HASH);
   // One generic message for both cases (never say which part was wrong).
@@ -71,36 +70,6 @@ export async function loginUser({ universityEmail, password, mfaCode, recoveryCo
   if (user.accountStatus === 'PENDING_REVIEW') throw forbidden('Your account is waiting for review.');
   if (user.accountStatus === 'SUSPENDED') throw forbidden('This account is suspended');
   if (user.accountStatus !== 'ACTIVE') throw forbidden('This account is not active');
-
-  if (user.mfaEnabled) {
-    if (!mfaCode && !recoveryCode) {
-      logSecurityEvent('auth.mfa.challenge', req, { userId: String(user._id) });
-      throw mfaRequired();
-    }
-
-    let valid = false;
-    if (mfaCode) {
-      try {
-        valid = await consumeTotp(user, decryptSecret(user.mfaSecretEncrypted), mfaCode);
-      } catch {
-        valid = false;
-      }
-    } else {
-      const matchedHash = user.mfaRecoveryCodeHashes.find((hash) => recoveryHashMatches(recoveryCode, hash));
-      if (matchedHash) {
-        const consumed = await User.updateOne(
-          { _id: user._id, mfaRecoveryCodeHashes: matchedHash },
-          { $pull: { mfaRecoveryCodeHashes: matchedHash } }
-        );
-        valid = consumed.modifiedCount === 1;
-      }
-    }
-
-    if (!valid) {
-      logSecurityEvent('auth.mfa.failed', req, { userId: String(user._id) });
-      throw mfaInvalid();
-    }
-  }
 
   return user;
 }

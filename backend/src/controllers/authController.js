@@ -33,7 +33,7 @@ export const setPassword = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const user = await loginUser(req.valid.body, req);
-  logSecurityEvent('auth.login.success', req, { userId: String(user._id), mfaEnabled: Boolean(user.mfaEnabled) });
+  logSecurityEvent('auth.login.success', req, { userId: String(user._id) });
   setAuthCookie(res, createToken(user));
   res.status(200).json({ data: toSafeUser(user) });
 });

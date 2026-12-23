@@ -1,11 +1,11 @@
 # CampusFind security operations
 
-The application includes password hashing and length checks, cookie sessions, role and ownership checks, input validation and MongoDB operator sanitization, Helmet headers, exact CORS and cookie-authenticated origin checks, request throttling, MFA with one-use recovery codes, request IDs, and JSON security events. Admin APIs require an active administrator session. Administrators who enroll MFA must use it at sign-in. These are application controls; the hosting, DNS, database and monitoring controls below still need to be configured for each deployment.
+The application includes password hashing and length checks, cookie sessions, role and ownership checks, input validation and MongoDB operator sanitization, Helmet headers, exact CORS and cookie-authenticated origin checks, request throttling, request IDs, and JSON security events. Admin APIs require an active administrator session. These are application controls; the hosting, DNS, database and monitoring controls below still need to be configured for each deployment.
 
 ## Before deployment
 
-1. Store secrets in the hosting provider's secret manager. Never commit `.env` files. Rotate any credentials that were pasted into chat, tickets, screenshots, or source control. Use separate random values for `JWT_SECRET` and `MFA_ENCRYPTION_KEY` (at least 32 characters); back up the MFA key securely because losing it makes enrolled authenticator secrets unreadable.
-2. Set `NODE_ENV=production`, `PUBLIC_API_URL` to the canonical HTTPS API origin, `CORS_ORIGINS` to the exact HTTPS origins for the student and admin apps, `CLIENT_URL`, and the real university email domains. The API refuses production startup without the MFA key or HTTPS public URL.
+1. Store secrets in the hosting provider's secret manager. Never commit `.env` files. Rotate any credentials that were pasted into chat, tickets, screenshots, or source control. Use a random `JWT_SECRET` of at least 32 characters.
+2. Set `NODE_ENV=production`, `PUBLIC_API_URL` to the canonical HTTPS API origin, `CORS_ORIGINS` to the exact HTTPS origins for the student and admin apps, `CLIENT_URL`, and the real university email domains. The API refuses production startup without the HTTPS public URL.
 3. Terminate TLS at the hosting edge, enable automatic HTTP-to-HTTPS redirects there, and verify the platform's proxy topology before changing Express `trust proxy`. Use HSTS only after HTTPS works for every subdomain covered by the policy.
 4. Put the public site behind a managed WAF/CDN (for example, Cloudflare or the hosting provider's WAF). Enable managed common-exploit rules, bot controls, upload/request-size limits, and edge rate limits for login and upload paths. Test rules in monitoring mode first to avoid blocking normal uploads.
 5. Enable the hosting provider's DDoS protection and configure alerting/traffic limits. The Express rate limiter is an application safeguard, not a substitute for distributed edge protection. For multiple backend instances, configure a shared rate-limit store so requests cannot evade limits by reaching another instance.
@@ -14,22 +14,16 @@ The application includes password hashing and length checks, cookie sessions, ro
 8. Configure an email sender (`smtp` or `resend`) and verify its sender domain. Production rejects the console email provider. Configure `FRONTEND_URL` to the public HTTPS frontend; the console provider redacts link tokens from local logs.
 9. If using account risk review, configure an Anthropic key and model only after the campus approves the data flow. The service sends the email local part/domain, display name, and same-IP account count; it never sends the raw IP, password, token, or account ID. Without an API key or on any AI failure, the account is sent to the manual review queue. The AI daily call budget is stored in MongoDB and shared between backend instances.
 
-## MFA and account recovery
-
-- MFA is optional for students and administrators. Any account with MFA enabled must present an authenticator or one-use recovery code at sign-in.
-- Save recovery codes offline in a private password manager. Each code works once; regenerating codes invalidates the old set.
-- If an authenticator is lost, use a recovery code with the password to disable MFA or replace recovery codes. If all recovery codes are lost, an administrator can use `POST /api/v1/admin/users/:id/reset-mfa` after verifying the student's identity out of band. The student should sign in, enroll a new authenticator, and save the new recovery codes.
-
 ## Logs and incident response
 
-- The API emits one JSON event per line to stdout with a request ID and a pseudonymized client IP. Collect stdout centrally, restrict access, encrypt it, and set retention appropriate to campus policy. Do not log passwords, cookies, MFA codes, recovery codes, or raw IP addresses.
-- Alert on repeated `auth.login.failed`, `auth.mfa.failed`, `http.rate_limited`, unexpected 5xx events, and admin audit-log activity. Correlate reports with `X-Request-Id`.
+- The API emits one JSON event per line to stdout with a request ID and a pseudonymized client IP. Collect stdout centrally, restrict access, encrypt it, and set retention appropriate to campus policy. Do not log passwords, cookies, or raw IP addresses.
+- Alert on repeated `auth.login.failed`, `http.rate_limited`, unexpected 5xx events, and admin audit-log activity. Correlate reports with `X-Request-Id`.
 - On suspected credential exposure: disable/rotate the affected credentials, invalidate sessions by rotating `JWT_SECRET`, review audit and provider logs, and notify the responsible campus security contact.
 - On suspected data loss: pause writes if needed, restore a snapshot to an isolated environment, verify records and uploads, then perform a documented production restore. Run restore drills periodically and record the result.
 
 ## Release checklist
 
-- Confirm HTTPS redirect, secure HttpOnly cookie, allowed-origin behavior, role/ownership restrictions, rate limits, MFA enrollment and recovery, and upload validation in the deployed environment.
+- Confirm HTTPS redirect, secure HttpOnly cookie, allowed-origin behavior, role/ownership restrictions, rate limits, upload validation in the deployed environment.
 - Confirm WAF/DDoS dashboard is active, backup completion is recent, restore permissions work, and alerts reach an owner.
 - Review dependency alerts and apply security updates through the normal release process.
 PSnpm run devp\scan-based-campus-find\frontend> 

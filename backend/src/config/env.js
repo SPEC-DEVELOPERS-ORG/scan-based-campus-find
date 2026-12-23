@@ -46,7 +46,6 @@ function readEnv() {
 
   const mongoUri = get('MONGO_URI');
   const jwtSecret = get('JWT_SECRET');
-  const mfaEncryptionKey = (process.env.MFA_ENCRYPTION_KEY || '').trim();
   const publicApiUrl = (process.env.PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
   const corsOrigins = get('CORS_ORIGINS');
   const allowedEmailDomains = get('ALLOWED_EMAIL_DOMAINS');
@@ -129,10 +128,6 @@ function readEnv() {
     console.error('\nJWT_SECRET is too weak for production. Use a random text of 32+ characters.\n');
     process.exit(1);
   }
-  if (isProduction && mfaEncryptionKey.length < 32) {
-    console.error('\nMFA_ENCRYPTION_KEY must be a separate random value of at least 32 characters in production.\n');
-    process.exit(1);
-  }
   if (isProduction && (!publicApiUrl || !/^https:\/\//i.test(publicApiUrl))) {
     console.error('\nPUBLIC_API_URL must be the canonical https:// URL of this API in production.\n');
     process.exit(1);
@@ -166,9 +161,6 @@ function readEnv() {
       : path.resolve(process.cwd(), (process.env.UPLOAD_DIR || 'uploads').trim()),
     mongoUri,
     jwtSecret,
-    // In development only, derive MFA-at-rest encryption from the development JWT key.
-    // Production must set an independent encryption key so JWT rotation does not erase MFA enrollment.
-    mfaEncryptionKey: mfaEncryptionKey || jwtSecret,
     publicApiUrl,
     // Remove a trailing "/" so "http://localhost:5173/" matches "http://localhost:5173".
     corsOrigins: parseList(corsOrigins).map((origin) => origin.replace(/\/+$/, '')),

@@ -27,21 +27,6 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   universityEmail: emailField,
   password: z.string({ error: 'Password is required' }).min(1, 'Password is required').max(72),
-  mfaCode: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code').optional(),
-  recoveryCode: z.string().trim().min(10).max(64).optional(),
-}).refine((body) => !(body.mfaCode && body.recoveryCode), {
-  path: ['mfaCode'],
-  error: 'Use either an authenticator code or a recovery code',
-});
-
-export const mfaEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code') });
-
-export const mfaDisableSchema = z.object({
-  password: z.string().min(1).max(72),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code').optional(),
-  recoveryCode: z.string().trim().min(10).max(64).optional(),
-}).refine((body) => Boolean(body.code) !== Boolean(body.recoveryCode), {
-  path: ['code'], error: 'Enter either an authenticator code or a recovery code',
 });
 
 export const verifyEmailSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Enter a valid verification token') });

@@ -42,22 +42,6 @@ export const reissueInvite = asyncHandler(async (req, res) => {
   res.status(200).json({ data: { message: 'If this account is eligible, a password setup email was sent.' } });
 });
 
-export const resetUserMfa = asyncHandler(async (req, res) => {
-  const target = await User.findOne({ _id: req.params.id, role: 'STUDENT', accountStatus: { $ne: 'DELETED' } })
-    .select('+mfaSecretEncrypted +mfaPendingSecretEncrypted +mfaPendingExpiresAt +mfaRecoveryCodeHashes');
-  if (!target) throw notFound('Student account not found');
-  await logAdminAction({ adminId: req.user._id, action: 'USER_MFA_RESET', targetType: 'User', targetId: target._id });
-  target.mfaEnabled = false;
-  target.mfaSecretEncrypted = undefined;
-  target.mfaPendingSecretEncrypted = undefined;
-  target.mfaPendingExpiresAt = undefined;
-  target.mfaRecoveryCodeHashes = [];
-  target.mfaLastAcceptedTimeStep = undefined;
-  await target.save();
-  logSecurityEvent('auth.mfa.admin_reset', req, { userId: String(target._id) });
-  res.status(200).json({ data: { mfaEnabled: false } });
-});
-
 export async function ensureNotLastActiveAdmin(target) {
   if (target.role !== 'ADMIN' || target.accountStatus !== 'ACTIVE') return;
   const activeAdmins = await User.countDocuments({ role: 'ADMIN', accountStatus: 'ACTIVE' });
@@ -99,7 +83,7 @@ export const updateUserStatus = asyncHandler((req, res) => withLifecycleGuard(()
 
 const deleteUserLocked = async (req, res) => {
   const target = await User.findById(req.params.id).select(
-    '+passwordHash +verificationTokenHash +verificationTokenExpiresAt +verificationPurpose +registrationIpHash +mfaSecretEncrypted +mfaPendingSecretEncrypted +mfaPendingExpiresAt +mfaRecoveryCodeHashes +mfaLastAcceptedTimeStep'
+    '+passwordHash +verificationTokenHash +verificationTokenExpiresAt +verificationPurpose +registrationIpHash'
   );
   if (!target || target.accountStatus === 'DELETED') throw notFound('User not found');
   if (String(req.user._id) === String(target._id)) throw conflict('You cannot delete your own account');
@@ -139,12 +123,6 @@ const deleteUserLocked = async (req, res) => {
   target.verificationTokenExpiresAt = undefined;
   target.verificationPurpose = undefined;
   target.registrationIpHash = undefined;
-  target.mfaEnabled = false;
-  target.mfaSecretEncrypted = undefined;
-  target.mfaPendingSecretEncrypted = undefined;
-  target.mfaPendingExpiresAt = undefined;
-  target.mfaRecoveryCodeHashes = [];
-  target.mfaLastAcceptedTimeStep = undefined;
   await logAdminAction({
     adminId: req.user._id,
     action: 'USER_DELETED',
@@ -153,6 +131,14 @@ const deleteUserLocked = async (req, res) => {
     meta: { reason: req.valid.body.reason },
   });
   await target.save();
+  await User.updateOne({ _id: target._id }, { $unset: {
+    mfaEnabled: 1,
+    mfaLastAcceptedTimeStep: 1,
+    mfaSecretEncrypted: 1,
+    mfaPendingSecretEncrypted: 1,
+    mfaPendingExpiresAt: 1,
+    mfaRecoveryCodeHashes: 1,
+  } });
   res.status(200).json({ data: { id: deletedId, accountStatus: 'DELETED' } });
 };
 export const deleteUser = asyncHandler((req, res) => withLifecycleGuard(() => deleteUserLocked(req, res)));

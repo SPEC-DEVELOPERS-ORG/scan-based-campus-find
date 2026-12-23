@@ -12,8 +12,7 @@ function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const formRef = useRef(null)
-  const [values, setValues] = useState({ universityEmail: '', password: '', mfaCode: '', recoveryCode: '' })
-  const [needsMfa, setNeedsMfa] = useState(false)
+  const [values, setValues] = useState({ universityEmail: '', password: '' })
   const [accountState, setAccountState] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
@@ -42,19 +41,13 @@ function Login() {
 
     setSubmitting(true)
     try {
-      const signedInUser = await login(values.universityEmail.trim(), values.password, needsMfa ? (values.recoveryCode ? { recoveryCode: values.recoveryCode } : { mfaCode: values.mfaCode }) : {})
+      const signedInUser = await login(values.universityEmail.trim(), values.password)
       if (signedInUser.role === 'ADMIN') {
         window.location.assign(`${import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174'}/claims`)
         return
       }
       navigate(redirectTo, { replace: true })
     } catch (error) {
-      if (error.code === 'MFA_REQUIRED') {
-        setNeedsMfa(true)
-        setMessage('Enter your authenticator code, or use one recovery code.')
-        setSubmitting(false)
-        return
-      }
       if (error.status === 403 && error.message === 'Verify your email first. Check your university inbox.') {
         setAccountState('verification')
         setMessage('')
@@ -93,10 +86,6 @@ function Login() {
           error={fieldErrors.universityEmail}
           required
         />
-        {needsMfa && <>
-          <TextInput label="Authenticator code" name="mfaCode" inputMode="numeric" autoComplete="one-time-code" value={values.mfaCode} onChange={onChange} error={fieldErrors.mfaCode} />
-          <TextInput label="Recovery code (use instead)" name="recoveryCode" autoComplete="off" value={values.recoveryCode} onChange={onChange} error={fieldErrors.recoveryCode} />
-        </>}
         <TextInput
           label="Password"
           name="password"

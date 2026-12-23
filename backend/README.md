@@ -126,4 +126,4 @@ The request and response details for email verification, password setup, risk re
 
 ## Production security setup
 
-See [Security operations](docs/SECURITY_OPERATIONS.md) for HTTPS, MFA, WAF/DDoS, MongoDB network restrictions, monitoring, backups, and recovery setup. Production requires a unique `MFA_ENCRYPTION_KEY` and canonical `PUBLIC_API_URL`. New passwords require 15 characters. Students and administrators may enable MFA; accounts with MFA enabled must provide a second factor at login.
+See [Security operations](docs/SECURITY_OPERATIONS.md) for HTTPS, WAF/DDoS, MongoDB network restrictions, monitoring, backups, and recovery setup. Production requires a canonical `PUBLIC_API_URL`. New passwords require 15 characters.
