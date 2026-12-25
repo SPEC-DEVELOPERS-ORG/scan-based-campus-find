@@ -54,7 +54,7 @@ export function createItemQueryUseCases(repository, requireActiveLocation) {
     if (item.reportType !== 'LOST') throw conflict('Found items cannot be closed this way');
     if (item.status !== 'OPEN') throw conflict('This report is already closed');
     item.status = 'CLOSED';
-    await repository.saveItem(item);
+    await repository.saveItemOnly(item);
     return item;
   }
   return Object.freeze({ searchPublicItems, listMyItems, canSeeItem, getVisibleItem, getOwnedItem, updateItem, closeItem });

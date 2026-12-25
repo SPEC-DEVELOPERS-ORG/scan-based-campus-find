@@ -1,6 +1,6 @@
 // auth.js - who is calling? Reads the login cookie and puts the user in req.user.
 import User from '../models/User.js';
-import { COOKIE_NAME, readToken } from '../services/authService.js';
+import { COOKIE_NAME, readToken, clearAuthCookie } from '../services/authService.js';
 import { unauthenticated, forbidden } from '../utils/ApiError.js';
 
 // Finds the user for the cookie, or returns null when there is no valid login.
@@ -23,6 +23,15 @@ export async function requireAuth(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+// Logout still requires a valid active session, but a rejected logout should
+// clear the browser's stale cookie. Only auth failures clear it; DB errors pass through.
+export function requireAuthForLogout(req, res, next) {
+  return requireAuth(req, res, (error) => {
+    if (error?.statusCode === 401 || error?.statusCode === 403) clearAuthCookie(res);
+    next(error);
+  });
 }
 
 // Use on public routes that show more to signed-in users. Never fails: no login = no req.user.

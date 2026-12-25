@@ -24,6 +24,7 @@ export function createImageUseCases({ repository, storage }) {
       await Promise.all(savedKeys.map((key) => storage.remove(key, storage.currentProvider())));
       throw error;
     }
+    await repository.populateLocation(item);
     const detail = await repository.findPrivateDetail(item._id);
     return { item, detail };
   }

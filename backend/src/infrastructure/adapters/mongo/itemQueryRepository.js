@@ -19,4 +19,5 @@ export const mongoItemQueryRepository = {
   },
   findPrivateDetail: (itemId) => ItemPrivateDetail.findOne({ itemReport: itemId }),
   saveItem: async (item) => { await item.save(); await item.populate('location', 'name'); return item; },
+  saveItemOnly: (item) => item.save(),
 };
