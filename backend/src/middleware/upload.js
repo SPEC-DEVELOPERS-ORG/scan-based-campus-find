@@ -1,10 +1,11 @@
 // upload.js - reads up to 3 image files (form field "images", max 5 MB each) into memory.
 // The files are checked later (real type) and only then saved.
 import multer from 'multer';
+import { MAX_IMAGES_PER_REPORT } from '../domain/items/imagePolicy.js';
 import { validationError } from '../utils/ApiError.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const MAX_IMAGES_PER_REPORT = 3;
+export { MAX_IMAGES_PER_REPORT } from '../domain/items/imagePolicy.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),

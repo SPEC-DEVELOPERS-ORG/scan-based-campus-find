@@ -1,5 +1,4 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import User from '../models/User.js';
 
 export const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const createRawVerificationToken = () => randomBytes(32).toString('base64url');
@@ -18,23 +17,21 @@ export function setVerificationToken(user, purpose, now = new Date()) {
   return token;
 }
 
-export async function consumeVerificationToken(token, purpose, extraSelect = '') {
-  const now = new Date();
-  const hash = hashVerificationToken(token);
-  const candidate = await User.findOne({ verificationTokenHash: hash })
-    .select('+verificationTokenHash +verificationTokenExpiresAt +verificationPurpose');
-  if (!candidate || !tokenHashesEqual(token, candidate.verificationTokenHash)
-    || candidate.verificationPurpose !== purpose || !candidate.verificationTokenExpiresAt
-    || candidate.verificationTokenExpiresAt <= now) return null;
-  const consumed = await User.findOneAndUpdate(
-    { _id: candidate._id, verificationTokenHash: hash, verificationPurpose: purpose, verificationTokenExpiresAt: { $gt: now } },
-    { $unset: { verificationTokenHash: 1, verificationTokenExpiresAt: 1, verificationPurpose: 1 } },
-    { returnDocument: 'before' }
-  ).select(`+verificationTokenHash +verificationTokenExpiresAt +verificationPurpose ${extraSelect}`);
-  if (consumed) {
-    consumed.verificationTokenHash = undefined;
-    consumed.verificationTokenExpiresAt = undefined;
-    consumed.verificationPurpose = undefined;
+export function createVerificationTokenUseCases(repository) {
+  async function consumeVerificationToken(token, purpose, extraSelect = '') {
+    const now = new Date();
+    const hash = hashVerificationToken(token);
+    const candidate = await repository.findCandidate(hash);
+    if (!candidate || !tokenHashesEqual(token, candidate.verificationTokenHash)
+      || candidate.verificationPurpose !== purpose || !candidate.verificationTokenExpiresAt
+      || candidate.verificationTokenExpiresAt <= now) return null;
+    const consumed = await repository.consume(candidate._id, hash, purpose, now, extraSelect);
+    if (consumed) {
+      consumed.verificationTokenHash = undefined;
+      consumed.verificationTokenExpiresAt = undefined;
+      consumed.verificationPurpose = undefined;
+    }
+    return consumed;
   }
-  return consumed;
+  return Object.freeze({ consumeVerificationToken });
 }

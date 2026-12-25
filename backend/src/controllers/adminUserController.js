@@ -1,18 +1,16 @@
 // adminUserController.js - administrator user lifecycle and review queue.
-import User, { toSafeUser } from '../models/User.js';
-import Claim, { ACTIVE_CLAIM_STATUSES } from '../models/Claim.js';
-import ItemReport from '../models/ItemReport.js';
+import { toSafeUser } from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { notFound, conflict } from '../utils/ApiError.js';
-import { logAdminAction } from '../services/auditService.js';
-import { createAdminStudent, reissuePasswordSetup } from '../services/accountVerificationService.js';
+import { auditUseCases } from '../infrastructure/composition/audit.js';
+import { accountVerificationUseCases } from '../infrastructure/composition/accountVerification.js';
 import { sendEmail, accountApprovedEmail } from '../services/emailService.js';
 import { logSecurityEvent } from '../services/securityLogService.js';
-import { skipFor, metaFor } from '../utils/pagination.js';
-import { withdrawClaim } from '../services/claimService.js';
-import { closeOpenReportsForDeletedUser } from '../services/itemService.js';
+import { adminUserRepository } from '../infrastructure/composition/adminUsers.js';
+import { claimUseCases } from '../infrastructure/composition/claims.js';
+import { itemUseCases } from '../infrastructure/composition/items.js';
 import config from '../config/env.js';
-import { withLifecycleGuard } from '../services/lifecycleGuard.js';
+import { lifecycleUseCases } from '../infrastructure/composition/lifecycle.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -25,32 +23,29 @@ export const listUsers = asyncHandler(async (req, res) => {
     const safe = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ universityEmail: safe }, { displayName: safe }];
   }
-  const [users, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip(skipFor(pagination)).limit(pagination.limit),
-    User.countDocuments(filter),
-  ]);
-  res.status(200).json({ data: users.map(toSafeUser), meta: metaFor(pagination, total) });
+  const { users, meta } = await adminUserRepository.listUsers(filter, pagination);
+  res.status(200).json({ data: users.map(toSafeUser), meta });
 });
 
 export const createUser = asyncHandler(async (req, res) => {
-  const user = await createAdminStudent(req.valid.body, req.user, req);
+  const user = await accountVerificationUseCases.createAdminStudent(req.valid.body, req.user, req);
   res.status(201).json({ data: user });
 });
 
 export const reissueInvite = asyncHandler(async (req, res) => {
-  await reissuePasswordSetup(req.params.id, req.user, req);
+  await accountVerificationUseCases.reissuePasswordSetup(req.params.id, req.user, req);
   res.status(200).json({ data: { message: 'If this account is eligible, a password setup email was sent.' } });
 });
 
 export async function ensureNotLastActiveAdmin(target) {
   if (target.role !== 'ADMIN' || target.accountStatus !== 'ACTIVE') return;
-  const activeAdmins = await User.countDocuments({ role: 'ADMIN', accountStatus: 'ACTIVE' });
+  const activeAdmins = await adminUserRepository.countActiveAdmins();
   if (activeAdmins <= 1) throw conflict('The last active administrator cannot be deleted');
 }
 
 const updateUserStatusLocked = async (req, res) => {
   const { accountStatus } = req.valid.body;
-  const target = await User.findById(req.params.id);
+  const target = await adminUserRepository.findUserById(req.params.id);
   if (!target || target.accountStatus === 'DELETED') throw notFound('User not found');
 
   if (String(req.user._id) === String(target._id)) {
@@ -61,14 +56,14 @@ const updateUserStatusLocked = async (req, res) => {
   target.accountStatus = accountStatus;
 
   const approved = previousStatus === 'PENDING_REVIEW' && accountStatus === 'ACTIVE';
-  await logAdminAction({
+  await auditUseCases.logAdminAction({
     adminId: req.user._id,
     action: approved ? 'USER_ACCOUNT_APPROVED' : 'USER_STATUS_CHANGED',
     targetType: 'User',
     targetId: target._id,
     meta: { from: previousStatus, to: accountStatus },
   });
-  await target.save();
+  await adminUserRepository.saveUser(target);
   if (approved) {
     try {
       await sendEmail({ to: target.universityEmail, ...accountApprovedEmail(`${config.frontendUrl}/login`) });
@@ -79,10 +74,10 @@ const updateUserStatusLocked = async (req, res) => {
 
   res.status(200).json({ data: toSafeUser(target) });
 };
-export const updateUserStatus = asyncHandler((req, res) => withLifecycleGuard(() => updateUserStatusLocked(req, res)));
+export const updateUserStatus = asyncHandler((req, res) => lifecycleUseCases.withLifecycleGuard(() => updateUserStatusLocked(req, res)));
 
 const deleteUserLocked = async (req, res) => {
-  const target = await User.findById(req.params.id).select(
+  const target = await adminUserRepository.findUserById(req.params.id,
     '+passwordHash +verificationTokenHash +verificationTokenExpiresAt +verificationPurpose +registrationIpHash'
   );
   if (!target || target.accountStatus === 'DELETED') throw notFound('User not found');
@@ -90,27 +85,20 @@ const deleteUserLocked = async (req, res) => {
 
   await ensureNotLastActiveAdmin(target);
 
-  const targetItems = await ItemReport.find({ reporter: target._id }).select('_id');
-  const targetItemIds = targetItems.map((item) => item._id);
-  const unresolvedApprovedClaim = await Claim.exists({
-    status: 'APPROVED',
-    $or: [
-      { claimant: target._id },
-      ...(targetItemIds.length ? [{ itemReport: { $in: targetItemIds } }] : []),
-    ],
-  });
+  const targetItemIds = await adminUserRepository.findItemIdsByReporter(target._id);
+  const unresolvedApprovedClaim = await adminUserRepository.hasUnresolvedApprovedClaim(target._id, targetItemIds);
   if (unresolvedApprovedClaim) {
     throw conflict('Resolve the approved claim before deleting this account');
   }
 
-  const priorWithdrawn = await Claim.find({ claimant: target._id, status: 'WITHDRAWN' }).select('itemReport');
-  const activeClaims = await Claim.find({ claimant: target._id, status: { $in: ACTIVE_CLAIM_STATUSES } }).select('_id itemReport');
-  for (const claim of activeClaims) await withdrawClaim(target, claim._id);
+  const priorWithdrawn = await adminUserRepository.findWithdrawnClaims(target._id);
+  const activeClaims = await adminUserRepository.findActiveClaims(target._id);
+  for (const claim of activeClaims) await claimUseCases.withdrawClaim(target, claim._id);
   for (const claim of priorWithdrawn) {
-    const openClaims = await Claim.exists({ itemReport: claim.itemReport, status: { $in: ACTIVE_CLAIM_STATUSES } });
-    if (!openClaims) await ItemReport.updateOne({ _id: claim.itemReport, status: 'CLAIM_PENDING' }, { status: 'OPEN' });
+    const openClaims = await adminUserRepository.hasActiveClaimsForItem(claim.itemReport);
+    if (!openClaims) await adminUserRepository.reopenItemIfPending(claim.itemReport);
   }
-  await closeOpenReportsForDeletedUser(target._id);
+  await itemUseCases.closeOpenReportsForDeletedUser(target._id);
 
   const deletedId = String(target._id);
   target.universityEmail = `deleted-${deletedId}@deleted.invalid`;
@@ -123,22 +111,15 @@ const deleteUserLocked = async (req, res) => {
   target.verificationTokenExpiresAt = undefined;
   target.verificationPurpose = undefined;
   target.registrationIpHash = undefined;
-  await logAdminAction({
+  await auditUseCases.logAdminAction({
     adminId: req.user._id,
     action: 'USER_DELETED',
     targetType: 'User',
     targetId: deletedId,
     meta: { reason: req.valid.body.reason },
   });
-  await target.save();
-  await User.updateOne({ _id: target._id }, { $unset: {
-    mfaEnabled: 1,
-    mfaLastAcceptedTimeStep: 1,
-    mfaSecretEncrypted: 1,
-    mfaPendingSecretEncrypted: 1,
-    mfaPendingExpiresAt: 1,
-    mfaRecoveryCodeHashes: 1,
-  } });
+  await adminUserRepository.saveUser(target);
+  await adminUserRepository.unsetMfaFields(target._id);
   res.status(200).json({ data: { id: deletedId, accountStatus: 'DELETED' } });
 };
-export const deleteUser = asyncHandler((req, res) => withLifecycleGuard(() => deleteUserLocked(req, res)));
+export const deleteUser = asyncHandler((req, res) => lifecycleUseCases.withLifecycleGuard(() => deleteUserLocked(req, res)));

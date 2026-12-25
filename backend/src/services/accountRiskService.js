@@ -1,8 +1,5 @@
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
-import config from '../config/env.js';
-import AiDailyUsage from '../models/AiDailyUsage.js';
-import User from '../models/User.js';
 
 export const riskReplySchema = z.object({
   riskScore: z.number().int().min(0).max(100),
@@ -43,49 +40,44 @@ export async function requestAnthropicRiskAssessment({ apiKey, model, timeoutMs 
   }
 }
 
-export async function claimDailyBudget(day, limit) {
+export async function claimDailyBudget(day, limit, repository) {
   try {
-    const usage = await AiDailyUsage.findOneAndUpdate(
-      { _id: day },
-      { $inc: { count: 1 } },
-      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-    );
-    if (usage.count <= limit) return true;
-    await AiDailyUsage.updateOne({ _id: day, count: { $gt: limit } }, { $inc: { count: -1 } });
+    const count = await repository.incrementDailyUsage(day);
+    if (count <= limit) return true;
+    await repository.decrementOverLimitUsage(day, limit);
     return false;
   } catch (error) {
     if (error.code === 11000) {
-      const usage = await AiDailyUsage.findOneAndUpdate({ _id: day }, { $inc: { count: 1 } }, { returnDocument: 'after' });
-      if (usage.count <= limit) return true;
-      await AiDailyUsage.updateOne({ _id: day, count: { $gt: limit } }, { $inc: { count: -1 } });
+      const count = await repository.incrementDailyUsage(day);
+      if (count <= limit) return true;
+      await repository.decrementOverLimitUsage(day, limit);
       return false;
     }
     return false;
   }
 }
 
-export async function assessRiskWithSettings(input, settings, fetchImpl = fetch, budget = claimDailyBudget) {
+export async function assessRiskWithSettings(input, settings, fetchImpl = fetch, budget) {
   if (!settings.apiKey) return { riskScore: 100, ...review('AI check not configured') };
   const day = new Date().toISOString().slice(0, 10);
   if (!(await budget(day, settings.dailyLimit))) return { riskScore: 100, ...review('AI daily limit reached') };
   return requestAnthropicRiskAssessment(settings, input, fetchImpl);
 }
 
-export async function assessAccountRisk({ universityEmail, displayName, accountsFromIp24h }) {
-  const settings = { apiKey: config.aiApiKey, model: config.aiModel, timeoutMs: config.aiTimeoutMs, dailyLimit: config.aiDailyLimit };
+export async function assessAccountRisk({ universityEmail, displayName, accountsFromIp24h }, settings, budget) {
   const [emailLocalPart, emailDomain] = String(universityEmail).split('@');
   const input = { emailLocalPart, emailDomain, displayName: displayName || '', accountsFromIp24h };
-  return assessRiskWithSettings(input, settings);
+  return assessRiskWithSettings(input, settings, fetch, budget);
 }
 
-export const isLowRiskApproval = (result) =>
+export const isLowRiskApproval = (result, approveBelow) =>
   riskReplySchema.safeParse(result).success
   && result.recommendation === 'APPROVE'
-  && result.riskScore < config.aiApproveBelow;
+  && result.riskScore < approveBelow;
 
-export const registrationIpHash = (ip) =>
-  createHmac('sha256', config.jwtSecret).update(String(ip || 'unknown')).digest('hex');
+export const registrationIpHash = (ip, secret) =>
+  createHmac('sha256', secret).update(String(ip || 'unknown')).digest('hex');
 
-export async function countRecentRegistrationsFromIp(ipHash, now = new Date()) {
-  return User.countDocuments({ registrationIpHash: ipHash, createdAt: { $gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) } });
+export async function countRecentRegistrationsFromIp(ipHash, now, repository) {
+  return repository.countRecentRegistrations(ipHash, new Date(now.getTime() - 24 * 60 * 60 * 1000));
 }
