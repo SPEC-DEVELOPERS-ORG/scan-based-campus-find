@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, getItem, getVerificationQuestions, submitClaim } from "../api/claims";
-import "./ClaimPage.css";
+import { Alert, Loading } from "../components/Bits";
 
 const MAX = 500;
 
@@ -36,6 +36,23 @@ function mapSubmitError(err, questions) {
     });
   } else result.message = err.message;
   return result;
+}
+
+// Shared styles.
+const page = "mx-auto max-w-2xl space-y-4 py-6";
+const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const btn =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border-2 border-[#063277] px-5 font-semibold no-underline transition disabled:cursor-not-allowed disabled:opacity-60";
+const primaryBtn = `${btn} bg-[#063277] text-white hover:bg-[#04245a]`;
+const outlineBtn = `${btn} bg-white text-[#063277] hover:bg-[var(--color-primary-soft)]`;
+
+function Header() {
+  return (
+    <div className="rounded-2xl bg-[#063277] px-6 py-8 text-white shadow-md">
+      <h1 className="text-3xl font-bold tracking-tight">Claim this item</h1>
+      <p className="mt-2 text-white/90">Answer the questions to show that it is yours.</p>
+    </div>
+  );
 }
 
 export default function ClaimPage() {
@@ -130,58 +147,56 @@ export default function ClaimPage() {
 
   if (state === "loading") {
     return (
-      <main className="container claim">
-        <p role="status" className="claim__status">
-          <span className="claim__spinner" aria-hidden="true" /> Loading…
-        </p>
-      </main>
+      <div className={page}>
+        <Loading />
+      </div>
     );
   }
 
   if (state === "error") {
     return (
-      <main className="container claim">
-        <h1 className="claim__title">Claim this item</h1>
-        <p role="alert" className="claim__alert claim__alert--error">{loadError}</p>
-        <div className="claim__actions">
-          <button type="button" className="claim__btn claim__btn--outline" onClick={load}>Try again</button>
-          <Link className="claim__btn claim__btn--outline" to="/items">Browse items</Link>
+      <div className={page}>
+        <Header />
+        <Alert tone="error">{loadError}</Alert>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <button type="button" className={outlineBtn} onClick={load}>Try again</button>
+          <Link className={outlineBtn} to="/items">Browse items</Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   const locationName = item && typeof item.location === "object" ? item.location?.name : null;
 
   return (
-    <main className="container claim">
-      <h1 className="claim__title">Claim this item</h1>
+    <div className={page}>
+      <Header />
 
       {item && (
-        <section className="claim__card" aria-label="Item summary">
-          <h2 className="claim__card-title">{item.title}</h2>
-          <p className="claim__muted">
+        <section className={card} aria-label="Item summary">
+          <h2 className="text-xl font-semibold break-words text-slate-900">{item.title}</h2>
+          <p className="mt-1 text-sm capitalize text-slate-600">
             {[niceCategory(item.category), locationName].filter(Boolean).join(" · ")}
           </p>
-          <Link to={`/items/${id}`}>View item details</Link>
+          <Link className="mt-3 inline-block font-semibold text-[var(--color-primary)] underline underline-offset-4" to={`/items/${id}`}>
+            View item details
+          </Link>
         </section>
       )}
 
-      <p className="claim__alert claim__alert--info">
+      <Alert tone="info">
         Only the real owner can answer these questions. An administrator will compare your answers with
         the details given by the person who found the item. Answer as exactly as you can.
-      </p>
+      </Alert>
 
       {questions.length === 0 ? (
-        <div className="claim__empty">
+        <div className={`${card} space-y-4 text-center`}>
           <p>This item has no questions to answer, so it cannot be claimed right now.</p>
-          <Link className="claim__btn claim__btn--outline" to="/items">Browse items</Link>
+          <Link className={outlineBtn} to="/items">Browse items</Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate>
-          {formError && (
-            <p role="alert" className="claim__alert claim__alert--error">{formError}</p>
-          )}
+        <form className={`${card} space-y-5`} onSubmit={handleSubmit} noValidate>
+          {formError && <Alert tone="error">{formError}</Alert>}
 
           {questions.map((q, i) => {
             const value = answers[q.id] || "";
@@ -189,15 +204,15 @@ export default function ClaimPage() {
             const hintId = `hint-${q.id}`;
             const errId = `err-${q.id}`;
             return (
-              <div className="claim__field" key={q.id}>
-                <label htmlFor={`q-${q.id}`} className="claim__label">
-                  {i + 1}. {q.text} <span aria-hidden="true">*</span>
-                  <span className="claim__sr"> (required)</span>
+              <div key={q.id}>
+                <label htmlFor={`q-${q.id}`} className="mb-2 block font-semibold text-slate-900">
+                  {i + 1}. {q.text} <span className="text-red-700" aria-hidden="true">*</span>
+                  <span className="sr-only"> (required)</span>
                 </label>
                 <textarea
                   id={`q-${q.id}`}
                   ref={(el) => (refs.current[q.id] = el)}
-                  className={`claim__textarea${err ? " claim__textarea--error" : ""}`}
+                  className={`block w-full resize-y rounded-lg bg-white px-4 py-3 text-slate-900 disabled:bg-slate-100 ${err ? "border-2 border-red-600" : "border border-slate-400"}`}
                   rows={4}
                   maxLength={MAX}
                   value={value}
@@ -209,20 +224,20 @@ export default function ClaimPage() {
                   aria-describedby={err ? `${hintId} ${errId}` : hintId}
                   disabled={submitting}
                 />
-                <p id={hintId} className="claim__hint">{value.length} / {MAX} characters</p>
-                {err && <p id={errId} className="claim__error">{err}</p>}
+                <p id={hintId} className="mt-1 text-right text-sm text-slate-500">{value.length} / {MAX} characters</p>
+                {err && <p id={errId} className="mt-1 text-sm font-semibold text-red-700">{err}</p>}
               </div>
             );
           })}
 
-          <div className="claim__actions">
-            <button type="submit" className="claim__btn claim__btn--primary" disabled={submitting}>
-              {submitting ? (<><span className="claim__spinner" aria-hidden="true" /> Submitting…</>) : "Submit claim"}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button type="submit" className={primaryBtn} disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit claim"}
             </button>
-            <Link className="claim__btn claim__btn--outline" to={`/items/${id}`}>Cancel</Link>
+            <Link className={outlineBtn} to={`/items/${id}`}>Cancel</Link>
           </div>
         </form>
       )}
-    </main>
+    </div>
   );
 }
