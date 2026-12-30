@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getClaim, withdrawClaim } from "../api/claims";
 import { Alert, Badge, ConfirmDialog, ErrorState, Loading, formatDate, useLoad } from "../components/Bits";
-import "./MyPages.css";
 
 // Status names come from docs/api/claims.md.
 const NEXT_STEP = {
@@ -14,6 +13,10 @@ const NEXT_STEP = {
   WITHDRAWN: "You withdrew this claim.",
   EXPIRED: "The collection period for this claim has ended. Contact the lost and found desk.",
 };
+
+// Shared styles, matching the claim form page.
+const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const heading = "text-lg font-semibold text-slate-900";
 
 export default function ClaimDetailPage() {
   const { id } = useParams();
@@ -43,41 +46,58 @@ export default function ClaimDetailPage() {
   const note = claim?.reviewNote;
 
   return (
-    <main className="container my">
-      <p><Link to="/my/claims">← Back to my claims</Link></p>
-      <h1 className="my__title">Claim details</h1>
+    <div className="mx-auto max-w-2xl space-y-4 py-6">
+      <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--color-primary)] underline underline-offset-4" to="/my/claims">
+        Back to my claims
+      </Link>
+
+      <div className="rounded-2xl bg-[#063277] px-6 py-8 text-white shadow-md">
+        <h1 className="text-3xl font-bold tracking-tight">Claim details</h1>
+        <p className="mt-2 text-white/90">Check the status of your claim and what to do next.</p>
+      </div>
+
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {state === "loading" && <Loading />}
       {state === "error" && (
         <ErrorState error={error?.status === 404 ? { message: "We could not find this claim." } : error} onRetry={reload} />
       )}
+
       {state === "ready" && claim && (
         <>
-          <section className="my__card" aria-label="Item summary">
-            <h2 className="my__card-title">{claim.item?.title || "Item"}</h2>
-            <div className="my__meta">
+          <section className={card} aria-label="Item summary">
+            <h2 className="text-xl font-semibold break-words text-slate-900">{claim.item?.title || "Item"}</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
               <Badge status={claim.status} />
               {claim.submittedAt && <span>Claimed {formatDate(claim.submittedAt)}</span>}
             </div>
-            {claim.item?.id && <Link to={`/items/${claim.item.id}`}>View item</Link>}
+            {claim.item?.id && (
+              <Link className="mt-3 inline-block font-semibold text-[var(--color-primary)] underline underline-offset-4" to={`/items/${claim.item.id}`}>
+                View item
+              </Link>
+            )}
           </section>
 
           <Alert tone="info">{NEXT_STEP[claim.status] || "Check back later for updates."}</Alert>
+
           {note && (
-            <section className="my__section">
-              <h2 className="my__h2">Note from the administrator</h2>
-              <p className="my__a">{note}</p>
+            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950 sm:p-6">
+              <h2 className="text-lg font-semibold">Note from the administrator</h2>
+              <p className="mt-2 whitespace-pre-wrap break-words">{note}</p>
             </section>
           )}
 
-          <section className="my__section">
-            <h2 className="my__h2">Your answers</h2>
-            {answers.length === 0 ? <p>No answers to show.</p> : (
-              <ol className="my__qa">
+          <section className={card}>
+            <h2 className={heading}>Your answers</h2>
+            {answers.length === 0 ? (
+              <p className="mt-2 text-slate-600">No answers to show.</p>
+            ) : (
+              <ol className="mt-3 list-decimal divide-y divide-slate-200 pl-5">
                 {answers.map((a, i) => (
-                  <li key={a.questionId || i}>
-                    <p className="my__q">{a.questionText || a.question?.text || (typeof a.question === "string" ? a.question : `Question ${i + 1}`)}</p>
-                    <p className="my__a">{a.answerText}</p>
+                  <li key={a.questionId || i} className="py-3">
+                    <p className="font-semibold text-slate-900">
+                      {a.questionText || a.question?.text || (typeof a.question === "string" ? a.question : `Question ${i + 1}`)}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{a.answerText}</p>
                   </li>
                 ))}
               </ol>
@@ -85,16 +105,23 @@ export default function ClaimDetailPage() {
           </section>
 
           {(claim.status === "SUBMITTED" || claim.status === "UNDER_REVIEW") && (
-            <div className="my__actions">
-              <button type="button" className="cf-btn cf-btn--danger" onClick={() => setConfirm(true)}>Withdraw claim</button>
+            <div>
+              <button
+                type="button"
+                className="min-h-11 w-full cursor-pointer rounded-lg border-2 border-red-700 bg-white px-5 font-semibold text-red-700 transition hover:bg-red-50 sm:w-auto"
+                onClick={() => setConfirm(true)}
+              >
+                Withdraw claim
+              </button>
             </div>
           )}
+
           <ConfirmDialog open={confirm} danger busy={busy} title="Withdraw this claim?" confirmLabel="Withdraw claim"
             onConfirm={doWithdraw} onCancel={() => setConfirm(false)}>
             <p>You are about to withdraw your claim for “{claim.item?.title}”. You can make a new claim later if the item is still available.</p>
           </ConfirmDialog>
         </>
       )}
-    </main>
+    </div>
   );
 }

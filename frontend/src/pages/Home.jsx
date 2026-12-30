@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./Home.css";
 
 const STEPS = [
   {
@@ -17,6 +16,9 @@ const STEPS = [
   },
 ];
 
+const reportBtn =
+  "inline-flex min-h-14 flex-1 items-center justify-center rounded-lg px-5 font-semibold text-white no-underline shadow-md transition focus-visible:outline-3 focus-visible:outline-offset-2";
+
 export default function Home() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -29,52 +31,103 @@ export default function Home() {
   }
 
   return (
-    <div className="container home">
-      <section className="home__hero" aria-labelledby="home-title">
-        <h1 id="home-title" className="home__title">Find what you lost. Return what you found.</h1>
-        <p className="home__lead">
-          CampusFind is the university lost and found. Search the items that were handed in, or report
-          something you found so its owner can get it back.
-        </p>
+    <div className="-mt-6">
+      {/* Full-width hero: text on the left, campus picture on the right */}
+      <section className="relative mx-[calc(50%-50vw)] bg-[#e6f0fc]" aria-labelledby="home-title">
+        <img
+          src="/campus.jpg"
+          alt=""
+          className="h-56 w-full object-cover md:absolute md:top-0 md:right-0 md:h-[calc(100%-5rem)] md:w-[55%] md:[mask-image:linear-gradient(to_right,transparent,black_30%)]"
+        />
 
-        <form className="home__search" role="search" onSubmit={onSearch}>
-          <label className="home__label" htmlFor="home-q">Search found items</label>
-          <div className="home__row">
-            <input
-              id="home-q"
-              className="home__input"
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="For example: black wallet"
-              maxLength={100}
-            />
-            <button className="home__btn home__btn--primary" type="submit">Search</button>
+        <div className="container relative flex items-center py-8 md:min-h-[36rem] md:pb-10">
+          <div className="w-full max-w-lg">
+            <h1 id="home-title" className="text-4xl font-extrabold leading-tight tracking-tight text-[#063277] sm:text-5xl lg:text-6xl">
+              Jimma University
+              <br />
+              Lost &amp; Found
+            </h1>
+            <p className="mt-4 text-lg font-medium italic text-[var(--color-primary)]">
+              Real items. Real people. A more connected campus.
+            </p>
+
+            <form
+              className="mt-6 flex gap-2 rounded-xl border border-[var(--color-primary-tint)] bg-white shadow-md"
+              role="search"
+              onSubmit={onSearch}
+            >
+              <label className="sr-only" htmlFor="home-q">Search found items</label>
+              <input
+                id="home-q"
+                className="min-w-0 flex-1 rounded-l-xl px-5 py-4 text-slate-900 placeholder:text-slate-500"
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search found items"
+                maxLength={100}
+              />
+              <button
+                className="w-16 cursor-pointer rounded-xl bg-[#063277] text-2xl text-white transition hover:bg-[#04245a]"
+                type="submit"
+                aria-label="Search"
+              >
+                &rarr;
+              </button>
+            </form>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <Link className={`${reportBtn} bg-[#063277] hover:bg-[#04245a]`} to="/report/lost">
+                Report a lost item
+              </Link>
+              <Link className={`${reportBtn} bg-[#0b4aa8] hover:bg-[#04245a]`} to="/report/found">
+                Report a found item
+              </Link>
+            </div>
           </div>
-        </form>
+        </div>
 
-        <div className="home__actions">
-          <Link className="home__btn home__btn--outline" to="/report/found">Report found item</Link>
-          <Link className="home__btn home__btn--outline" to="/report/lost">Report lost item</Link>
-          <Link className="home__link" to="/items">Browse all items</Link>
+        {/* Blue wave with the university motto */}
+        <div className="relative md:-mt-6">
+          <svg className="block h-12 w-full" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 40 C240 0 480 0 720 28 S1200 70 1440 8 V80 H0 Z" fill="#0b4aa8" />
+            <path d="M0 58 C240 12 480 12 720 40 S1200 80 1440 24 V80 H0 Z" fill="#063277" />
+          </svg>
+          <div className="bg-[#063277] pb-5">
+            <p className="container font-serif text-2xl italic text-white sm:text-3xl">
+              We are in the Community!
+              <span className="mt-2 block h-0.5 w-40 rounded bg-[var(--color-accent)]" />
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="home__section" aria-labelledby="how-title">
-        <h2 id="how-title" className="home__h2">How it works</h2>
-        <ol className="home__steps">
-          {STEPS.map((s) => (
-            <li key={s.title} className="home__step">
-              <h3 className="home__step-title">{s.title}</h3>
-              <p className="home__step-text">{s.text}</p>
+      <div className="mt-8 text-center">
+        <Link className="inline-block py-2 font-semibold text-[var(--color-primary)] underline underline-offset-4" to="/items">
+          Browse all items
+        </Link>
+      </div>
+
+      <section className="mt-12" aria-labelledby="how-title">
+        <h2 id="how-title" className="text-center text-2xl font-bold text-slate-900">How it works</h2>
+        <ol className="mt-6 grid list-none gap-4 p-0 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#063277] font-bold text-white"
+                aria-hidden="true"
+              >
+                {i + 1}
+              </span>
+              <h3 className="mt-4 text-lg font-semibold text-slate-900">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="home__note" aria-labelledby="privacy-title">
-        <h2 id="privacy-title" className="home__h3">Your privacy</h2>
-        <p>
+      <section className="mt-10 rounded-xl border border-slate-300 bg-slate-100 p-6" aria-labelledby="privacy-title">
+        <h2 id="privacy-title" className="text-lg font-semibold text-slate-900">Your privacy</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-700">
           Private details and verification questions are never shown on public pages. They are only used to
           check the real owner. ID cards and documents are never listed publicly: please hand them to the
           lost and found desk.

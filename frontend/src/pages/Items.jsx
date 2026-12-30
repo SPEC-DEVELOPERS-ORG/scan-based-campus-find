@@ -73,10 +73,13 @@ function Items() {
   const filtered = Boolean(q || category || location || page > 1)
 
   return (
-    <section>
-      <h1 className="page-title">Browse items</h1>
+    <section className="space-y-5 py-6">
+      <div className="rounded-2xl bg-[#063277] px-6 py-8 text-white shadow-md">
+        <h1 className="m-0 text-3xl font-bold tracking-tight">Browse items</h1>
+        <p className="mt-2 text-white/90">Search by name, or narrow the list by category and location.</p>
+      </div>
 
-      <div className="items-filters" role="search">
+      <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-[2fr_1fr_1fr] [&_.field]:mb-0!" role="search">
         <TextInput label="Search" type="search" name="q" maxLength={100} value={draft} onChange={(e) => setDraft(e.target.value)} />
         <Select label="Category" name="category" placeholder="All categories" options={CATEGORIES} value={category}
           onChange={(e) => update({ category: e.target.value, q: draft.trim() })} />
@@ -88,10 +91,10 @@ function Items() {
       {loading && <Spinner label="Loading items" />}
 
       {!loading && result.error && (
-        <>
+        <div className="space-y-3">
           <Alert type="error">{result.error}</Alert>
           <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
-        </>
+        </div>
       )}
 
       {!loading && !result.error && result.data.length === 0 && (
@@ -106,21 +109,23 @@ function Items() {
 
       {!loading && !result.error && result.data.length > 0 && (
         <>
-          <ul className="items-grid">
+          <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {result.data.map((item) => (
               <li key={item.id}>
-                <Link className="item-card" to={`/items/${item.id}`}>
+                <Link className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900! no-underline shadow-sm transition hover:border-[#063277] hover:shadow-md" to={`/items/${item.id}`}>
                   {item.images?.[0] ? (
-                    <img className="item-card__image" src={imageUrl(item.images[0].url)} alt="" loading="lazy" />
+                    <img className="h-48 w-full bg-slate-100 object-cover" src={imageUrl(item.images[0].url)} alt="" loading="lazy" />
                   ) : (
-                    <span className="item-card__image item-card__image--empty">No photo</span>
+                    <span className="flex h-48 w-full items-center justify-center bg-slate-100 text-slate-500">No photo</span>
                   )}
-                  <span className="item-card__body">
-                    <h2 className="item-card__title">{item.title}</h2>
-                    <span>{item.reportType === 'LOST' ? 'Lost' : 'Found'} · {categoryLabel(item.category)}</span>
-                    <span>{item.location?.name}</span>
-                    <time dateTime={item.eventDate}>{new Date(item.eventDate).toLocaleDateString()}</time>
-                    <StatusBadge status={item.status} />
+                  <span className="flex flex-1 flex-col items-start gap-1 p-4">
+                    <h2 className="m-0 text-lg font-semibold break-words">{item.title}</h2>
+                    <span className="text-sm text-slate-600">{item.reportType === 'LOST' ? 'Lost' : 'Found'} · {categoryLabel(item.category)}</span>
+                    <span className="text-sm text-slate-600">{item.location?.name}</span>
+                    <time className="mb-2 text-sm text-slate-600" dateTime={item.eventDate}>{new Date(item.eventDate).toLocaleDateString()}</time>
+                    <span className="mt-auto">
+                      <StatusBadge status={item.status} />
+                    </span>
                   </span>
                 </Link>
               </li>
